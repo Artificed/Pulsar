@@ -7,7 +7,7 @@ import { ValidateTokenRequest, ValidateTokenResponse } from "../types/dtos/valid
 import { RefreshTokenRequest, RefreshTokenResponse } from "../types/dtos/refresh-token";
 import { otelLog } from "@/lib/otel/instrumentation";
 
-const authClient = new ApiClient(config.AUTH_SERVICE_URL!);
+const authClient = new ApiClient(config.AUTH_SERVICE_URL);
 
 const register = async (payload: RegisterRequest): Promise<ApiResponse<RegisterResponse>> => {
   otelLog.info("Attempting registration for email: {}", { email: payload.email, username: payload.username });

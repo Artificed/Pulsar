@@ -7,7 +7,7 @@ import { CreateEventRequest, CreateEventResponse } from "../types/dtos/create-ev
 import { DeleteEventRequest, DeleteEventResponse } from "../types/dtos/delete-event";
 import { otelLog } from "@/lib/otel/instrumentation";
 
-const eventClient = new ApiClient(config.EVENT_SERVICE_URL!);
+const eventClient = new ApiClient(config.EVENT_SERVICE_URL);
 
 const getAllEvents = async (): Promise<ApiResponse<GetAllEventsResponse>> => {
   otelLog.debug("Fetching all events");
