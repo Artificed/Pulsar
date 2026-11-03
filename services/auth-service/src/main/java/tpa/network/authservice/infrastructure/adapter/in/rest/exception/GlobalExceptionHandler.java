@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import tpa.network.authservice.domain.exception.InvalidCredentialsException;
+import tpa.network.authservice.domain.exception.InvalidPasswordException;
 import tpa.network.authservice.domain.exception.InvalidTokenException;
 import tpa.network.authservice.domain.exception.UserAlreadyExistsException;
 import tpa.network.authservice.domain.exception.UserNotFoundException;
@@ -19,6 +20,13 @@ public class GlobalExceptionHandler {
         log.error("Invalid credentials exception: {}", ex.getMessage());
         var response = new ErrorResponse(HttpStatus.UNAUTHORIZED.value(), ex.getMessage());
         return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
+    }
+
+    @ExceptionHandler(InvalidPasswordException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidPassword(InvalidPasswordException ex) {
+        log.warn("Invalid password: {}", ex.getMessage());
+        var response = new ErrorResponse(HttpStatus.BAD_REQUEST.value(), ex.getMessage());
+        return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(InvalidTokenException.class)
