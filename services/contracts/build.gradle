@@ -1,0 +1,13 @@
+plugins {
+    id 'pulsar.grpc-contracts'
+}
+
+description = 'Generated gRPC stubs for the shared contracts'
+
+sourceSets {
+    main {
+        proto {
+            srcDir rootProject.file('../proto')
+        }
+    }
+}
