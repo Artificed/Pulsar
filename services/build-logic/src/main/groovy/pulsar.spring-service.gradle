@@ -1,0 +1,43 @@
+plugins {
+    id 'pulsar.java-conventions'
+    id 'org.springframework.boot'
+}
+
+def libs = extensions.getByType(VersionCatalogsExtension).named('libs')
+
+dependencies {
+    implementation project(':contracts')
+
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-logging'
+    implementation 'org.springframework.boot:spring-boot-starter-opentelemetry'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+
+    implementation libs.findLibrary('grpc-server-starter').get()
+    implementation libs.findLibrary('grpc-client-starter').get()
+    implementation 'io.grpc:grpc-services'
+
+    implementation libs.findLibrary('opentelemetry-grpc').get()
+    implementation libs.findLibrary('opentelemetry-logback-appender').get()
+
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('bootJar') {
+    archiveFileName = 'app.jar'
+}
+
+tasks.named('jar') {
+    enabled = false
+}
+
+tasks.withType(Test).configureEach {
+    systemProperty 'grpc.server.port', '0'
+    systemProperty 'management.otlp.metrics.export.enabled', 'false'
+    environment 'JWT_SECRET', 'test-only-secret-with-at-least-32-bytes'
+}

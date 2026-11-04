@@ -1,0 +1,25 @@
+[versions]
+spring-boot = "4.0.0"
+spring-dependency-management = "1.1.7"
+spring-grpc = "0.12.0"
+spring-ai = "1.1.0-M4"
+spring-security-crypto = "7.0.0-RC3"
+protobuf-plugin = "0.9.4"
+grpc-spring = "3.0.0.RELEASE"
+opentelemetry-instrumentation = "2.22.0-alpha"
+jjwt = "0.13.0"
+
+[libraries]
+spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gradle-plugin", version.ref = "spring-boot" }
+spring-dependency-management-plugin = { module = "io.spring.gradle:dependency-management-plugin", version.ref = "spring-dependency-management" }
+protobuf-gradle-plugin = { module = "com.google.protobuf:protobuf-gradle-plugin", version.ref = "protobuf-plugin" }
+spring-grpc-bom = { module = "org.springframework.grpc:spring-grpc-dependencies", version.ref = "spring-grpc" }
+spring-ai-bom = { module = "org.springframework.ai:spring-ai-bom", version.ref = "spring-ai" }
+spring-security-crypto = { module = "org.springframework.security:spring-security-crypto", version.ref = "spring-security-crypto" }
+grpc-server-starter = { module = "net.devh:grpc-server-spring-boot-starter", version.ref = "grpc-spring" }
+grpc-client-starter = { module = "net.devh:grpc-client-spring-boot-starter", version.ref = "grpc-spring" }
+opentelemetry-grpc = { module = "io.opentelemetry.instrumentation:opentelemetry-grpc-1.6", version.ref = "opentelemetry-instrumentation" }
+opentelemetry-logback-appender = { module = "io.opentelemetry.instrumentation:opentelemetry-logback-appender-1.0", version.ref = "opentelemetry-instrumentation" }
+jjwt-api = { module = "io.jsonwebtoken:jjwt-api", version.ref = "jjwt" }
+jjwt-impl = { module = "io.jsonwebtoken:jjwt-impl", version.ref = "jjwt" }
+jjwt-jackson = { module = "io.jsonwebtoken:jjwt-jackson", version.ref = "jjwt" }
