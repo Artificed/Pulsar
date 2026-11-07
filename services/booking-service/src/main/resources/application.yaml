@@ -4,7 +4,7 @@ spring:
   ai:
     mcp:
       server:
-        protocol: STREAMABLE
+        protocol: STATELESS
   mongodb:
     uri: ${MONGODB_URI:mongodb://localhost:27017/pulsar_booking_db}
 
