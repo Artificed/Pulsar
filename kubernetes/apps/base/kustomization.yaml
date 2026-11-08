@@ -1,0 +1,37 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: pulsar
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: pulsar
+    includeTemplates: true
+
+resources:
+  - auth-service
+  - booking-service
+  - event-service
+  - user-service
+  - web
+  - authorization.yaml
+  - egress.yaml
+  - network-policies.yaml
+  - telemetry.yaml
+
+patches:
+  - path: patches/all.yaml
+    target:
+      kind: Deployment
+  - path: patches/java.yaml
+    target:
+      kind: Deployment
+      labelSelector: pulsar.local/runtime=java
+  - path: patches/node.yaml
+    target:
+      kind: Deployment
+      labelSelector: pulsar.local/runtime=node
+  - path: patches/mongodb.yaml
+    target:
+      kind: Deployment
+      labelSelector: pulsar.local/mongodb=true

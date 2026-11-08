@@ -1,0 +1,29 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: browser-telemetry
+spec:
+  hosts:
+    - app.pulsar.local
+  gateways:
+    - istio-ingress/pulsar
+  http:
+    - name: otlp
+      match:
+        - method:
+            exact: POST
+          uri:
+            exact: /otel/v1/traces
+        - method:
+            exact: POST
+          uri:
+            exact: /otel/v1/logs
+      rewrite:
+        uriRegexRewrite:
+          match: ^/otel(/v1/.*)$
+          rewrite: \1
+      route:
+        - destination:
+            host: otel-gateway.observability.svc.cluster.local
+            port:
+              number: 4318

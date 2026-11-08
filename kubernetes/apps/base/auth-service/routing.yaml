@@ -1,0 +1,74 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: auth-service
+spec:
+  hosts:
+    - app.pulsar.local
+    - auth-service.pulsar.svc.cluster.local
+  gateways:
+    - istio-ingress/pulsar
+    - mesh
+  http:
+    - name: login
+      match:
+        - gateways:
+            - istio-ingress/pulsar
+          method:
+            exact: POST
+          uri:
+            prefix: /auth/
+      retries:
+        attempts: 0
+      route:
+        - destination:
+            host: auth-service
+            subset: stable
+            port:
+              number: 8080
+          weight: 100
+        - destination:
+            host: auth-service
+            subset: canary
+            port:
+              number: 8080
+          weight: 0
+    - name: mesh-http
+      match:
+        - gateways:
+            - mesh
+      route:
+        - destination:
+            host: auth-service
+            subset: stable
+            port:
+              number: 8080
+          weight: 100
+        - destination:
+            host: auth-service
+            subset: canary
+            port:
+              number: 8080
+          weight: 0
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: auth-service
+spec:
+  host: auth-service.pulsar.svc.cluster.local
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+  subsets:
+    - name: stable
+      labels:
+        track: stable
+    - name: canary
+      labels:
+        track: canary
