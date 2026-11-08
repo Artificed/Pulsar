@@ -1,64 +1,30 @@
-FROM node:20-alpine AS base
+# syntax=docker/dockerfile:1
+FROM node:24-alpine AS base
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+
+FROM base AS dependencies
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci
 
 FROM base AS build
+ARG NEXT_PUBLIC_AUTH_SERVICE_URL=""
+ARG NEXT_PUBLIC_EVENT_SERVICE_URL=""
+ARG NEXT_PUBLIC_BOOKING_SERVICE_URL=""
+ARG NEXT_PUBLIC_OTEL_COLLECTOR_URL="/otel"
+ENV NEXT_PUBLIC_AUTH_SERVICE_URL=${NEXT_PUBLIC_AUTH_SERVICE_URL} \
+    NEXT_PUBLIC_EVENT_SERVICE_URL=${NEXT_PUBLIC_EVENT_SERVICE_URL} \
+    NEXT_PUBLIC_BOOKING_SERVICE_URL=${NEXT_PUBLIC_BOOKING_SERVICE_URL} \
+    NEXT_PUBLIC_OTEL_COLLECTOR_URL=${NEXT_PUBLIC_OTEL_COLLECTOR_URL}
+COPY --from=dependencies /app/node_modules ./node_modules
+COPY . .
+RUN npm run build
 
-WORKDIR /app
-
-COPY package.json yarn.lock* package-lock.json* pnpm-lock.yaml* .npmrc* ./
-
-RUN \
-  if [ -f yarn.lock ]; then yarn --frozen-lockfile; \
-  elif [ -f package-lock.json ]; then npm ci; \
-  elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && pnpm i; \
-  else echo "Warning: Lockfile not found. It is recommended to commit lockfiles to version control." && yarn install; \
-  fi
-
-COPY src ./src
-COPY public ./public
-COPY next.config.ts .
-COPY tsconfig.json .
-COPY postcss.config.mjs .
-
-ARG NEXT_PUBLIC_USER_SERVICE_URL
-ENV NEXT_PUBLIC_USER_SERVICE_URL=${NEXT_PUBLIC_USER_SERVICE_URL}
-ARG NEXT_PUBLIC_AUTH_SERVICE_URL
-ENV NEXT_PUBLIC_AUTH_SERVICE_URL=${NEXT_PUBLIC_AUTH_SERVICE_URL}
-ARG NEXT_PUBLIC_EVENT_SERVICE_URL
-ENV NEXT_PUBLIC_EVENT_SERVICE_URL=${NEXT_PUBLIC_EVENT_SERVICE_URL}
-ARG NEXT_PUBLIC_BOOKING_SERVICE_URL
-ENV NEXT_PUBLIC_BOOKING_SERVICE_URL=${NEXT_PUBLIC_BOOKING_SERVICE_URL}
-ARG NEXT_PUBLIC_GEMINI_API_KEY
-ENV NEXT_PUBLIC_GEMINI_API_KEY=${NEXT_PUBLIC_GEMINI_API_KEY}
-
-RUN \
-  if [ -f yarn.lock ]; then yarn build; \
-  elif [ -f package-lock.json ]; then npm run build; \
-  elif [ -f pnpm-lock.yaml ]; then pnpm build; \
-  else npm run build; \
-  fi
-
-FROM base AS production 
-
-WORKDIR /app
-
-RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
-
-USER nextjs
-
+FROM base AS production
+ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=build /app/public ./public
-COPY --from=build --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=build --chown=nextjs:nodejs /app/.next/static ./.next/static
-
-ARG NEXT_PUBLIC_USER_SERVICE_URL
-ENV NEXT_PUBLIC_USER_SERVICE_URL=${NEXT_PUBLIC_USER_SERVICE_URL}
-ARG NEXT_PUBLIC_AUTH_SERVICE_URL
-ENV NEXT_PUBLIC_AUTH_SERVICE_URL=${NEXT_PUBLIC_AUTH_SERVICE_URL}
-ARG NEXT_PUBLIC_EVENT_SERVICE_URL
-ENV NEXT_PUBLIC_EVENT_SERVICE_URL=${NEXT_PUBLIC_EVENT_SERVICE_URL}
-ARG NEXT_PUBLIC_BOOKING_SERVICE_URL
-ENV NEXT_PUBLIC_BOOKING_SERVICE_URL=${NEXT_PUBLIC_BOOKING_SERVICE_URL}
-ARG NEXT_PUBLIC_GEMINI_API_KEY
-ENV NEXT_PUBLIC_GEMINI_API_KEY=${NEXT_PUBLIC_GEMINI_API_KEY}
-
-
+COPY --from=build --chown=1000:1000 /app/.next/standalone ./
+COPY --from=build --chown=1000:1000 /app/.next/static ./.next/static
+USER 1000:1000
+EXPOSE 3000
 CMD ["node", "server.js"]
