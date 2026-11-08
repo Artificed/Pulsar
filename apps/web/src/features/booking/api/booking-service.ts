@@ -8,7 +8,7 @@ import { DeleteBookingRequest, DeleteBookingResponse } from "../types/dtos/delet
 import { GetBookingsByUserIdResponse } from "../types/dtos/get-bookings-by-user-id";
 import { otelLog } from "@/lib/otel/instrumentation";
 
-const bookingClient = new ApiClient(config.BOOKING_SERVICE_URL!);
+const bookingClient = new ApiClient(config.BOOKING_SERVICE_URL);
 
 const getAllBookings = async (): Promise<ApiResponse<GetAllBookingsResponse>> => {
   otelLog.debug("Fetching all bookings");

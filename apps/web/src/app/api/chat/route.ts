@@ -4,11 +4,11 @@ import { Client } from '@modelcontextprotocol/sdk/client';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { trace, context, propagation, SpanKind, SpanStatusCode } from '@opentelemetry/api';
 
-const genAI = new GoogleGenerativeAI(process.env.NEXT_PUBLIC_GEMINI_API_KEY || '');
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
 
 const MCP_SERVER_URLS = [
-  process.env.NEXT_PUBLIC_EVENT_MCP_SERVER_URL || 'http://localhost:8082/mcp',
-  process.env.NEXT_PUBLIC_BOOKING_MCP_SERVER_URL || 'http://localhost:8083/mcp'
+  process.env.EVENT_MCP_SERVER_URL || 'http://localhost:8082/mcp',
+  process.env.BOOKING_MCP_SERVER_URL || 'http://localhost:8083/mcp'
 ].filter(Boolean);
 
 const SYSTEM_PROMPT_BASE = `You are Pulsar AI, a friendly and helpful event assistant for the Pulsar planetarium and cosmic event platform.
@@ -168,7 +168,7 @@ export async function POST(request: NextRequest) {
       userId: user?.userId || 'not logged in'
     });
 
-    if (!process.env.NEXT_PUBLIC_GEMINI_API_KEY) {
+    if (!process.env.GEMINI_API_KEY) {
       console.error('[Chat API] Gemini API key not configured');
       return NextResponse.json(
         { error: 'Gemini API key not configured' },
