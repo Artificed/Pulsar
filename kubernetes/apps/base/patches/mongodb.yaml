@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongodb
+spec:
+  template:
+    spec:
+      containers:
+        - name: app
+          env:
+            - name: SPRING_MONGODB_SSL_BUNDLE
+              value: mongodb
+            - name: SPRING_SSL_BUNDLE_PEM_MONGODB_TRUSTSTORE_CERTIFICATE
+              value: file:/etc/pulsar-ca/ca.crt
+          volumeMounts:
+            - name: pulsar-ca
+              mountPath: /etc/pulsar-ca
+              readOnly: true
+      volumes:
+        - name: pulsar-ca
+          configMap:
+            name: pulsar-ca

@@ -1,0 +1,70 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: web
+spec:
+  hosts:
+    - app.pulsar.local
+    - web.pulsar.svc.cluster.local
+  gateways:
+    - istio-ingress/pulsar
+    - mesh
+  http:
+    - name: web
+      match:
+        - gateways:
+            - istio-ingress/pulsar
+          uri:
+            prefix: /
+      route:
+        - destination:
+            host: web
+            subset: stable
+            port:
+              number: 3000
+          weight: 100
+        - destination:
+            host: web
+            subset: canary
+            port:
+              number: 3000
+          weight: 0
+    - name: mesh-http
+      match:
+        - gateways:
+            - mesh
+      route:
+        - destination:
+            host: web
+            subset: stable
+            port:
+              number: 3000
+          weight: 100
+        - destination:
+            host: web
+            subset: canary
+            port:
+              number: 3000
+          weight: 0
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: web
+spec:
+  host: web.pulsar.svc.cluster.local
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+  subsets:
+    - name: stable
+      labels:
+        track: stable
+    - name: canary
+      labels:
+        track: canary

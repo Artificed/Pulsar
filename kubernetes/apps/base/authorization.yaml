@@ -1,0 +1,142 @@
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: deny-all
+spec: {}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: auth-service
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: auth-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/istio-ingress/sa/istio-ingressgateway
+      to:
+        - operation:
+            methods:
+              - POST
+            paths:
+              - /auth/*
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: booking-service
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: booking-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/istio-ingress/sa/istio-ingressgateway
+      to:
+        - operation:
+            methods:
+              - POST
+            paths:
+              - /bookings
+        - operation:
+            methods:
+              - GET
+              - DELETE
+            paths:
+              - /bookings/*
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/pulsar/sa/web
+      to:
+        - operation:
+            ports:
+              - "8080"
+            paths:
+              - /mcp
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: event-service
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: event-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/istio-ingress/sa/istio-ingressgateway
+      to:
+        - operation:
+            methods:
+              - GET
+            paths:
+              - /events
+              - /events/*
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/pulsar/sa/web
+      to:
+        - operation:
+            ports:
+              - "8080"
+            paths:
+              - /mcp
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/pulsar/sa/booking-service
+      to:
+        - operation:
+            ports:
+              - "9090"
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: user-service
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: user-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/pulsar/sa/auth-service
+              - cluster.local/ns/pulsar/sa/booking-service
+      to:
+        - operation:
+            ports:
+              - "9090"
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: web
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/istio-ingress/sa/istio-ingressgateway
+      to:
+        - operation:
+            ports:
+              - "3000"
