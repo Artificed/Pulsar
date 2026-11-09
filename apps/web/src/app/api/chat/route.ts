@@ -11,6 +11,8 @@ const MCP_SERVER_URLS = [
   process.env.BOOKING_MCP_SERVER_URL || 'http://localhost:8083/mcp'
 ].filter(Boolean);
 
+const BLOCKED_TOOLS = new Set(['createEvent', 'deleteEvent', 'getAllBookings', 'deleteBooking']);
+
 const SYSTEM_PROMPT_BASE = `You are Pulsar AI, a friendly and helpful event assistant for the Pulsar planetarium and cosmic event platform.
 
 Your role is to help users with:
@@ -198,7 +200,7 @@ export async function POST(request: NextRequest) {
         })
       );
 
-      tools = allTools.flat().map((tool) => ({
+      tools = allTools.flat().filter((tool) => !BLOCKED_TOOLS.has(tool.name)).map((tool) => ({
         name: tool.name,
         description: tool.description || '',
         parameters: convertSchema(tool.inputSchema),
