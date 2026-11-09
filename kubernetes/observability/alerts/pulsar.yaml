@@ -1,0 +1,114 @@
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: team-email
+    receivers:
+      - uid: team-email
+        type: email
+        settings:
+          addresses: $ALERT_EMAIL_ADDRESSES
+          singleEmail: false
+
+policies:
+  - orgId: 1
+    receiver: team-email
+    group_by:
+      - grafana_folder
+      - alertname
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h
+
+groups:
+  - orgId: 1
+    name: nodes
+    folder: Pulsar
+    interval: 1m
+    rules:
+      - uid: node-cpu-high
+        title: Node CPU above 90%
+        condition: threshold
+        for: 5m
+        noDataState: Alerting
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $labels.instance }} CPU is at {{ printf "%.0f" $values.usage.Value }}%'
+        data:
+          - refId: usage
+            relativeTimeRange: &range
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: usage
+              instant: true
+              expr: 100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])))
+          - refId: threshold
+            datasourceUid: __expr__
+            model: &above90
+              refId: threshold
+              type: threshold
+              expression: usage
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 90
+      - uid: node-memory-high
+        title: Node memory above 90%
+        condition: threshold
+        for: 5m
+        noDataState: Alerting
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $labels.instance }} memory is at {{ printf "%.0f" $values.usage.Value }}%'
+        data:
+          - refId: usage
+            relativeTimeRange: *range
+            datasourceUid: prometheus
+            model:
+              refId: usage
+              instant: true
+              expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
+          - refId: threshold
+            datasourceUid: __expr__
+            model: *above90
+  - orgId: 1
+    name: logs
+    folder: Pulsar
+    interval: 1m
+    rules:
+      - uid: error-log-rate
+        title: More than 10 ERROR logs per minute
+        condition: threshold
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.service_name }} logged {{ printf "%.0f" $values.errors.Value }} errors in the last minute'
+        data:
+          - refId: errors
+            relativeTimeRange: *range
+            datasourceUid: loki
+            model:
+              refId: errors
+              queryType: instant
+              expr: sum by (service_name) (count_over_time({service_name=~".+"} | detected_level="error" [1m]))
+          - refId: threshold
+            datasourceUid: __expr__
+            model:
+              refId: threshold
+              type: threshold
+              expression: errors
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 10
