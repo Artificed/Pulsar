@@ -1,6 +1,7 @@
 locals {
   network = {
     cidr    = "192.168.100.0/24"
+    domain  = "pulsar.local"
     gateway = "192.168.100.1"
   }
 

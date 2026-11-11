@@ -28,6 +28,7 @@ module "virtual_machine" {
   bridge       = var.bridge
   ipv4_address = "${cidrhost(local.network.cidr, each.value.host)}/${local.prefix_length}"
   ipv4_gateway = local.network.gateway
+  dns_domain   = local.network.domain
   dns_servers  = [local.network.gateway]
 
   username        = var.username
