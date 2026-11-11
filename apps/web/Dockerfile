@@ -22,7 +22,6 @@ RUN npm run build
 
 FROM base AS production
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
-COPY --from=build /app/public ./public
 COPY --from=build --chown=1000:1000 /app/.next/standalone ./
 COPY --from=build --chown=1000:1000 /app/.next/static ./.next/static
 USER 1000:1000
