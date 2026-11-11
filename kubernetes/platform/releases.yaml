@@ -1,4 +1,4 @@
-helm_releases:
+cluster_releases:
   - name: prometheus-operator-crds
     namespace: observability
     chart: prometheus-operator-crds
@@ -54,6 +54,8 @@ helm_releases:
     chart: oci://gcr.io/istio-release/charts/cni
     version: 1.30.9
     values: istio/cni.yaml
+
+service_releases:
   - name: istio-ingressgateway
     namespace: istio-ingress
     chart: oci://gcr.io/istio-release/charts/gateway
