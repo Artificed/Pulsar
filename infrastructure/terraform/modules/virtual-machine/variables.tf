@@ -64,6 +64,11 @@ variable "ipv4_gateway" {
   type        = string
 }
 
+variable "dns_domain" {
+  description = "DNS search domain."
+  type        = string
+}
+
 variable "dns_servers" {
   description = "DNS servers."
   type        = list(string)
