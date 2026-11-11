@@ -1,0 +1,42 @@
+global
+    log /dev/log local0
+    user haproxy
+    group haproxy
+    maxconn 20000
+    stats socket /run/haproxy/admin.sock mode 660 level admin
+
+defaults
+    log global
+    mode tcp
+    option tcplog
+    option dontlognull
+    timeout connect 5s
+    timeout client 1h
+    timeout server 1h
+    default-server inter 2s fall 3 rise 2
+
+frontend kubernetes_api
+    bind :6443
+    default_backend control_planes
+
+backend control_planes
+    balance leastconn
+    option httpchk GET /readyz
+    http-check expect status 200
+{% for host in groups['control_planes'] %}
+    server {{ host }} {{ hostvars[host].ansible_host }}:6443 check check-ssl verify none
+{% endfor %}
+
+frontend http
+    bind :80
+    default_backend ingress_http
+
+backend ingress_http
+    server ingress {{ ingress_address }}:80 check
+
+frontend https
+    bind :443
+    default_backend ingress_https
+
+backend ingress_https
+    server ingress {{ ingress_address }}:443 check
