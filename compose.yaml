@@ -88,7 +88,7 @@ services:
       - "8083:8080"
 
   mongodb:
-    image: mongo:8.0.40
+    image: mongo:8.3.17
     restart: unless-stopped
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?set MONGO_INITDB_ROOT_USERNAME in .env}

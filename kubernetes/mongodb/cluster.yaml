@@ -1,0 +1,106 @@
+fullnameOverride: pulsar
+
+image:
+  repository: percona/percona-server-mongodb
+  tag: 8.3.17-5
+imagePullPolicy: IfNotPresent
+
+secrets:
+  users: mongodb-users
+
+users:
+  - name: booking-service
+    db: admin
+    passwordSecretRef:
+      name: mongodb-service-users
+      key: booking-service
+    roles:
+      - name: readWrite
+        db: pulsar_booking_db
+  - name: event-service
+    db: admin
+    passwordSecretRef:
+      name: mongodb-service-users
+      key: event-service
+    roles:
+      - name: readWrite
+        db: pulsar_event_db
+  - name: user-service
+    db: admin
+    passwordSecretRef:
+      name: mongodb-service-users
+      key: user-service
+    roles:
+      - name: readWrite
+        db: pulsar_user_db
+
+tls:
+  mode: requireTLS
+  issuerConf:
+    name: pulsar-ca
+    kind: ClusterIssuer
+    group: cert-manager.io
+
+replsets:
+  shard1: &replset
+    name: shard1
+    size: 3
+    affinity:
+      antiAffinityTopologyKey: kubernetes.io/hostname
+    podDisruptionBudget:
+      maxUnavailable: 1
+    resources:
+      requests:
+        cpu: 200m
+        memory: 768Mi
+      limits:
+        memory: 1Gi
+    volumeSpec:
+      pvc:
+        storageClassName: longhorn-local
+        resources:
+          requests:
+            storage: 10Gi
+  shard2:
+    <<: *replset
+    name: shard2
+  rs0: null
+
+sharding:
+  enabled: true
+  configrs:
+    size: 3
+    affinity:
+      antiAffinityTopologyKey: kubernetes.io/hostname
+    podDisruptionBudget:
+      maxUnavailable: 1
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        memory: 768Mi
+    volumeSpec:
+      pvc:
+        storageClassName: longhorn-local
+        resources:
+          requests:
+            storage: 5Gi
+  mongos:
+    size: 2
+    affinity:
+      antiAffinityTopologyKey: kubernetes.io/hostname
+    podDisruptionBudget:
+      maxUnavailable: 1
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 512Mi
+
+backup:
+  enabled: false
+
+logcollector:
+  enabled: false
