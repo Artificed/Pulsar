@@ -1,0 +1,19 @@
+- name: Check whether this node has joined
+  ansible.builtin.stat:
+    path: /etc/kubernetes/kubelet.conf
+  register: kubernetes_worker_kubelet
+
+- name: Join the cluster
+  when: not kubernetes_worker_kubelet.stat.exists
+  block:
+    - name: Create a join command
+      ansible.builtin.command: kubeadm token create --ttl=30m --print-join-command
+      delegate_to: "{{ groups['control_planes'][0] }}"
+      changed_when: true
+      no_log: true
+      register: kubernetes_worker_join
+
+    - name: Join as a worker
+      ansible.builtin.command: "{{ kubernetes_worker_join.stdout }} --node-name={{ inventory_hostname }}"
+      changed_when: true
+      no_log: true
