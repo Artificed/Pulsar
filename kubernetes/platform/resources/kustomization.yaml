@@ -8,3 +8,4 @@ resources:
   - certificates.yaml
   - gateway.yaml
   - mesh.yaml
+  - deployer.yaml
