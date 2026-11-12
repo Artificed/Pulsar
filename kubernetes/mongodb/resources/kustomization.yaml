@@ -4,10 +4,6 @@ kind: Kustomization
 namespace: mongodb
 
 resources:
+  - ../../../database
+  - database-setup.yaml
   - network-policies.yaml
-  - shard-collections.yaml
-
-configMapGenerator:
-  - name: shard-collections
-    files:
-      - shard-collections.js
