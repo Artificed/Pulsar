@@ -15,6 +15,7 @@ resources:
   - user-service
   - web
   - authorization.yaml
+  - database.yaml
   - egress.yaml
   - network-policies.yaml
   - telemetry.yaml
