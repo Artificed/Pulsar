@@ -2,17 +2,15 @@ apiVersion: networking.istio.io/v1
 kind: VirtualService
 metadata:
   name: user-service
+  labels:
+    app.kubernetes.io/name: user-service
 spec:
   hosts:
     - user-service.pulsar.svc.cluster.local
   gateways:
     - mesh
   http:
-    - name: mesh-grpc
-      match:
-        - gateways:
-            - mesh
-          port: 9090
+    - name: grpc
       route:
         - destination:
             host: user-service

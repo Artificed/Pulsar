@@ -2,41 +2,22 @@ apiVersion: networking.istio.io/v1
 kind: VirtualService
 metadata:
   name: auth-service
+  labels:
+    app.kubernetes.io/name: auth-service
 spec:
   hosts:
     - app.pulsar.local
-    - auth-service.pulsar.svc.cluster.local
   gateways:
     - istio-ingress/pulsar
-    - mesh
   http:
-    - name: login
+    - name: auth
       match:
-        - gateways:
-            - istio-ingress/pulsar
-          method:
+        - method:
             exact: POST
           uri:
             prefix: /auth/
       retries:
         attempts: 0
-      route:
-        - destination:
-            host: auth-service
-            subset: stable
-            port:
-              number: 8080
-          weight: 100
-        - destination:
-            host: auth-service
-            subset: canary
-            port:
-              number: 8080
-          weight: 0
-    - name: mesh-http
-      match:
-        - gateways:
-            - mesh
       route:
         - destination:
             host: auth-service

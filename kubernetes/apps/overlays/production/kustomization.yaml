@@ -7,16 +7,16 @@ resources:
 images:
   - name: auth-service
     newName: registry.pulsar.local/pulsar/auth-service
-    newTag: latest
+    newTag: set-by-pipeline
   - name: booking-service
     newName: registry.pulsar.local/pulsar/booking-service
-    newTag: latest
+    newTag: set-by-pipeline
   - name: event-service
     newName: registry.pulsar.local/pulsar/event-service
-    newTag: latest
+    newTag: set-by-pipeline
   - name: user-service
     newName: registry.pulsar.local/pulsar/user-service
-    newTag: latest
+    newTag: set-by-pipeline
   - name: web
     newName: registry.pulsar.local/pulsar/web
-    newTag: latest
+    newTag: set-by-pipeline

@@ -2,37 +2,18 @@ apiVersion: networking.istio.io/v1
 kind: VirtualService
 metadata:
   name: web
+  labels:
+    app.kubernetes.io/name: web
 spec:
   hosts:
     - app.pulsar.local
-    - web.pulsar.svc.cluster.local
   gateways:
     - istio-ingress/pulsar
-    - mesh
   http:
     - name: web
       match:
-        - gateways:
-            - istio-ingress/pulsar
-          uri:
+        - uri:
             prefix: /
-      route:
-        - destination:
-            host: web
-            subset: stable
-            port:
-              number: 3000
-          weight: 100
-        - destination:
-            host: web
-            subset: canary
-            port:
-              number: 3000
-          weight: 0
-    - name: mesh-http
-      match:
-        - gateways:
-            - mesh
       route:
         - destination:
             host: web

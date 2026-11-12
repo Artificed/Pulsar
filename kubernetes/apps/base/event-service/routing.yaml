@@ -2,22 +2,24 @@ apiVersion: networking.istio.io/v1
 kind: VirtualService
 metadata:
   name: event-service
+  labels:
+    app.kubernetes.io/name: event-service
 spec:
   hosts:
     - app.pulsar.local
-    - event-service.pulsar.svc.cluster.local
   gateways:
     - istio-ingress/pulsar
-    - mesh
   http:
     - name: events
       match:
-        - gateways:
-            - istio-ingress/pulsar
-          method:
+        - method:
             exact: GET
           uri:
-            prefix: /events
+            exact: /events
+        - method:
+            exact: GET
+          uri:
+            prefix: /events/
       route:
         - destination:
             host: event-service
@@ -31,11 +33,22 @@ spec:
             port:
               number: 8080
           weight: 0
-    - name: mesh-grpc
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: event-service-internal
+  labels:
+    app.kubernetes.io/name: event-service
+spec:
+  hosts:
+    - event-service.pulsar.svc.cluster.local
+  gateways:
+    - mesh
+  http:
+    - name: grpc
       match:
-        - gateways:
-            - mesh
-          port: 9090
+        - port: 9090
       route:
         - destination:
             host: event-service
@@ -49,10 +62,7 @@ spec:
             port:
               number: 9090
           weight: 0
-    - name: mesh-http
-      match:
-        - gateways:
-            - mesh
+    - name: http
       route:
         - destination:
             host: event-service
