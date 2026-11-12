@@ -1,0 +1,118 @@
+- name: Turn swap off
+  ansible.builtin.command: swapoff -a
+  changed_when: true
+  when: ansible_facts.swaptotal_mb > 0
+  tags: kernel
+
+- name: Keep swap off after a reboot
+  ansible.posix.mount:
+    path: none
+    fstype: swap
+    state: absent
+  tags: kernel
+
+- name: Load the kernel modules
+  community.general.modprobe:
+    name: "{{ item }}"
+    persistent: present
+  loop: "{{ kubernetes_node_modules }}"
+  tags: kernel
+
+- name: Set the kernel parameters
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/90-kubernetes.conf
+  loop: "{{ kubernetes_node_sysctls | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  tags: kernel
+
+- name: Install containerd and the storage tools
+  ansible.builtin.apt:
+    name:
+      - "containerd.io={{ containerd_version }}-*"
+      - cryptsetup
+      - nfs-common
+      - open-iscsi
+      - xfsprogs
+    update_cache: true
+
+- name: Install the Kubernetes tools
+  ansible.builtin.apt:
+    name:
+      - "kubeadm={{ kubernetes_version }}-*"
+      - "kubectl={{ kubernetes_version }}-*"
+      - "kubelet={{ kubernetes_version }}-*"
+
+- name: Hold the package versions
+  ansible.builtin.dpkg_selections:
+    name: "{{ item }}"
+    selection: hold
+  loop:
+    - containerd.io
+    - kubeadm
+    - kubectl
+    - kubelet
+
+- name: Create the registry configuration directory
+  ansible.builtin.file:
+    path: "/etc/containerd/certs.d/{{ registry_host }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Configure containerd
+  ansible.builtin.template:
+    src: containerd.toml.j2
+    dest: /etc/containerd/config.toml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart containerd
+
+- name: Trust the private registry
+  ansible.builtin.template:
+    src: registry.toml.j2
+    dest: "/etc/containerd/certs.d/{{ registry_host }}/hosts.toml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: List the installed services
+  ansible.builtin.service_facts:
+
+- name: Create the multipath configuration directory
+  ansible.builtin.file:
+    path: /etc/multipath/conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Keep multipath away from Longhorn volumes
+  ansible.builtin.copy:
+    content: |
+      blacklist {
+          devnode "^sd[a-z0-9]+"
+      }
+    dest: /etc/multipath/conf.d/longhorn.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart multipath
+
+- name: Start the node services
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - containerd
+    - iscsid
+
+- name: Enable the kubelet
+  ansible.builtin.systemd_service:
+    name: kubelet
+    enabled: true

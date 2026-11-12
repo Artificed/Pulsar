@@ -1,0 +1,95 @@
+- name: Create the API server policy directory
+  ansible.builtin.file:
+    path: /etc/kubernetes/policies
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Write the audit policy
+  ansible.builtin.copy:
+    src: audit-policy.yaml
+    dest: /etc/kubernetes/policies/audit.yaml
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Write the encryption configuration
+  ansible.builtin.template:
+    src: encryption.yaml.j2
+    dest: /etc/kubernetes/policies/encryption.yaml
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Check whether this node has joined
+  ansible.builtin.stat:
+    path: /etc/kubernetes/admin.conf
+  register: kubernetes_control_plane_admin
+
+- name: Create the cluster
+  when:
+    - inventory_hostname == groups['control_planes'][0]
+    - not kubernetes_control_plane_admin.stat.exists
+  block:
+    - name: Write the kubeadm configuration
+      ansible.builtin.template:
+        src: kubeadm.yaml.j2
+        dest: /etc/kubernetes/kubeadm.yaml
+        owner: root
+        group: root
+        mode: "0600"
+        validate: kubeadm config validate --config %s
+
+    - name: Initialise the first control plane
+      ansible.builtin.command: kubeadm init --config /etc/kubernetes/kubeadm.yaml
+      changed_when: true
+
+- name: Join the cluster
+  when:
+    - inventory_hostname != groups['control_planes'][0]
+    - not kubernetes_control_plane_admin.stat.exists
+  block:
+    - name: Upload the control plane certificates
+      ansible.builtin.command: kubeadm init phase upload-certs --upload-certs
+      delegate_to: "{{ groups['control_planes'][0] }}"
+      changed_when: true
+      no_log: true
+      register: kubernetes_control_plane_certificates
+
+    - name: Create a join command
+      ansible.builtin.command:
+        argv:
+          - kubeadm
+          - token
+          - create
+          - --ttl=30m
+          - --print-join-command
+          - "--certificate-key={{ kubernetes_control_plane_certificates.stdout_lines[-1] }}"
+      delegate_to: "{{ groups['control_planes'][0] }}"
+      changed_when: true
+      no_log: true
+      register: kubernetes_control_plane_join
+
+    - name: Join as a control plane
+      ansible.builtin.command: "{{ kubernetes_control_plane_join.stdout }} --apiserver-advertise-address={{ ansible_host }} --node-name={{ inventory_hostname }}"
+      changed_when: true
+      no_log: true
+
+- name: Create the kubectl directory
+  ansible.builtin.file:
+    path: "/home/{{ ansible_user }}/.kube"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0700"
+
+- name: Give the admin user kubectl access
+  ansible.builtin.copy:
+    src: /etc/kubernetes/admin.conf
+    dest: "/home/{{ ansible_user }}/.kube/config"
+    remote_src: true
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0600"

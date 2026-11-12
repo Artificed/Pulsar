@@ -1,0 +1,5 @@
+server = 'https://{{ registry_host }}'
+
+[host.'https://{{ registry_host }}']
+  capabilities = ['pull', 'resolve']
+  ca = '{{ internal_ca_certificate }}'
