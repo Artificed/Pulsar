@@ -1,0 +1,76 @@
+- name: Prepare every server
+  hosts: all
+  become: true
+  tags: common
+  roles:
+    - common
+
+- name: Create the internal certificate authority
+  hosts: control_planes[0]
+  become: true
+  tags: certificates
+  roles:
+    - certificate_authority
+
+- name: Trust the internal certificate authority
+  hosts: all
+  become: true
+  tags: certificates
+  tasks:
+    - name: Trust the certificate authority
+      ansible.builtin.import_role:
+        name: certificate_authority
+        tasks_from: trust
+
+- name: Configure the load balancers
+  hosts: load_balancers
+  become: true
+  serial: 1
+  tags: load_balancer
+  roles:
+    - load_balancer
+
+- name: Configure the image registry
+  hosts: registries
+  become: true
+  tags: registry
+  roles:
+    - docker
+    - registry
+
+- name: Prepare the Kubernetes nodes
+  hosts: kubernetes
+  become: true
+  tags: kubernetes
+  roles:
+    - kubernetes_node
+
+- name: Create the control plane
+  hosts: control_planes
+  become: true
+  serial: 1
+  tags: kubernetes
+  roles:
+    - kubernetes_control_plane
+
+- name: Join the workers
+  hosts: workers
+  become: true
+  tags: kubernetes
+  roles:
+    - kubernetes_worker
+
+- name: Install the cluster platform
+  hosts: control_planes[0]
+  become: true
+  tags: platform
+  roles:
+    - cluster_platform
+
+- name: Configure the deployment runner
+  hosts: runners
+  become: true
+  tags: runner
+  roles:
+    - docker
+    - github_runner
