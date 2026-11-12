@@ -25,6 +25,16 @@ users:
     roles:
       - name: readWrite
         db: pulsar_event_db
+  - name: migrations
+    db: admin
+    passwordSecretRef:
+      name: mongodb-service-users
+      key: migrations
+    roles:
+      - name: clusterManager
+        db: admin
+      - name: readWriteAnyDatabase
+        db: admin
   - name: user-service
     db: admin
     passwordSecretRef:

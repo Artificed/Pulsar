@@ -1,14 +1,13 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: shard-collections
+  name: database-setup
 spec:
   backoffLimit: 10
-  ttlSecondsAfterFinished: 3600
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: shard-collections
+        app.kubernetes.io/name: database-setup
     spec:
       restartPolicy: OnFailure
       automountServiceAccountToken: false
@@ -23,24 +22,20 @@ spec:
           command:
             - mongosh
           args:
-            - mongodb://$(MONGODB_USER):$(MONGODB_PASSWORD)@pulsar-mongos.mongodb.svc.cluster.local:27017/admin
+            - mongodb://migrations:$(MONGODB_PASSWORD)@pulsar-mongos.mongodb.svc.cluster.local:27017/admin
             - --tls
             - --tlsCAFile=/etc/mongodb-ssl/ca.crt
             - --quiet
             - --file=/scripts/shard-collections.js
+            - --file=/scripts/events.js
           env:
             - name: HOME
               value: /tmp
-            - name: MONGODB_USER
-              valueFrom:
-                secretKeyRef:
-                  name: mongodb-users
-                  key: MONGODB_CLUSTER_ADMIN_USER
             - name: MONGODB_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: mongodb-users
-                  key: MONGODB_CLUSTER_ADMIN_PASSWORD
+                  name: mongodb-service-users
+                  key: migrations
           resources:
             requests:
               cpu: 50m
@@ -64,7 +59,7 @@ spec:
       volumes:
         - name: scripts
           configMap:
-            name: shard-collections
+            name: database-scripts
         - name: tls
           secret:
             secretName: pulsar-ssl

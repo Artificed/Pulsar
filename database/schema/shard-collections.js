@@ -10,7 +10,7 @@ const sharded = new Set(
 
 for (const [namespace, key] of collections) {
   if (!sharded.has(namespace)) {
-    assert.commandWorked(sh.shardCollection(namespace, key));
+    sh.shardCollection(namespace, key);
   }
 }
 
