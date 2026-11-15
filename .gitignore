@@ -28,6 +28,8 @@ next-env.d.ts
 !*.example.tfvars
 backend.hcl
 
+kubernetes/apps/overlays/live.*/
+
 infrastructure/ansible/.collections/
 infrastructure/ansible/inventory/*/group_vars/all/vault.yaml
 infrastructure/ansible/.vault-password
