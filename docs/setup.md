@@ -74,6 +74,12 @@ pveum acl modify / --users terraform@pve --roles Terraform
 pveum user token add terraform@pve terraform --privsep 0
 ```
 
+Proxmox signs its own certificates, so copy its certificate authority and add it to your system's trusted certificates.
+
+```bash
+scp root@192.168.100.11:/etc/pve/pve-root-ca.pem .
+```
+
 ## 3. Virtual machines
 
 ```bash
