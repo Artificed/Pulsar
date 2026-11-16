@@ -219,6 +219,9 @@ jobs:
             scripts/build-image.sh "$service" "$GITHUB_SHA"
           done
 
+      - name: Check access to the cluster
+        run: kubectl auth can-i patch deployments --namespace pulsar
+
       - name: Apply the manifests
         run: scripts/apply-apps.sh "$GITHUB_SHA"
 
