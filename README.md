@@ -1,219 +1,70 @@
 # Pulsar
 
-![Next.js](https://img.shields.io/badge/Next.js-15.5.4-black?style=for-the-badge&logo=next.js) ![React](https://img.shields.io/badge/React-19.1.0-61DAFB?style=for-the-badge&logo=react&logoColor=white) ![Java](https://img.shields.io/badge/Java-25-orange?style=for-the-badge&logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.0-6DB33F?style=for-the-badge&logo=spring-boot&logoColor=white) ![gRPC](https://img.shields.io/badge/gRPC-1.59.0-244c5a?style=for-the-badge&logo=grpc&logoColor=white) ![MongoDB](https://img.shields.io/badge/MongoDB-Latest-13AA52?style=for-the-badge&logo=mongodb&logoColor=white) ![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-Latest-419EDA?style=for-the-badge&logo=opentelemetry&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-Latest-2496ED?style=for-the-badge&logo=docker&logoColor=white) ![Gradle](https://img.shields.io/badge/Gradle-8.x-02303A?style=for-the-badge&logo=gradle&logoColor=white)
+An event booking platform with an AI chat assistant. The backend is four Spring Boot services behind a Next.js frontend, and the repo also has the code to run it all on a self-hosted Kubernetes cluster, from the router up to the dashboards.
 
-A distributed event booking and management platform built with microservices architecture, featuring AI-powered chat assistance and observability.
+![Architecture](docs/images/architecture.png)
 
-## Overview
+## How it works
 
-Pulsar is a full-stack event booking system that combines the power of microservices with an intuitive Next.js frontend. The platform enables users to discover events, manage bookings, and interact with an AI-powered chat assistant that leverages the Model Context Protocol (MCP) for intelligent event recommendations and booking assistance.
+The router forwards web traffic to a virtual IP shared by two HAProxy servers, which pass it to the Istio ingress gateway. The gateway sends `/auth`, `/events` and `/bookings` to their services and everything else to the frontend. User records, event changes and the MCP endpoints can't be reached from outside.
 
-## Architecture
+The services call each other over gRPC. The event and booking services are also MCP servers, so the Gemini assistant can look up events and make bookings while you chat.
 
-The system uses a microservices architecture with four backend services written in Java/Spring Boot, a Next.js frontend, and MongoDB for persistence. Services communicate via gRPC internally and expose REST endpoints for the frontend.
+Traffic between services is encrypted with mutual TLS, and each service only accepts calls from the ones that need it. MongoDB is split into two shards, and each service logs in with its own account that can only open its own database.
 
-**Frontend**
-- Next.js application with React 19
-- Server-side rendering and API routes
-- AI chat integration using Gemini and Model Context Protocol
+GitHub Actions tests the services that changed. A runner inside the network then builds their images, pushes them to a private registry and updates the cluster. New versions can go out as a rolling update, a canary or a blue-green switch, and the last two go back to the old version when too many requests fail.
 
-**Backend Services**
-- User Service - User profile management and data
-- Auth Service - Authentication and JWT token handling  
-- Event Service - Event CRUD operations and search
-- Booking Service - Booking management and status tracking
+Logs, metrics and traces go through OpenTelemetry to Loki, Prometheus and Tempo. Grafana shows node usage, service dependencies and application errors, and emails the team when a node runs hot or errors spike.
 
-**Data Layer**
-- MongoDB with sharding support for horizontal scaling
-- Automated initialization via migration scripts
+## Repo layout
 
-**Observability**
-- OpenTelemetry instrumentation across all services
-- Grafana LGTM stack for logs, metrics, and distributed tracing
+| Path | What's there |
+|---|---|
+| `apps/web` | Next.js frontend and the chat route |
+| `services` | Auth, user, event and booking services in one Gradle build |
+| `proto` | gRPC contracts |
+| `database` | Seed data and the sharding script |
+| `kubernetes/platform` | Networking, storage, certificates and the service mesh, with pinned chart versions |
+| `kubernetes/apps` | Deployments, autoscaling, routes and access rules |
+| `kubernetes/mongodb` | Sharded MongoDB cluster |
+| `kubernetes/observability` | Monitoring stack, dashboards and alerts |
+| `infrastructure/terraform` | Proxmox VMs, failover rules and nightly backups |
+| `infrastructure/ansible` | Servers, load balancers, registry, cluster and deployment runner |
+| `infrastructure/mikrotik` | Router network, firewall, Wi-Fi, bandwidth and backups |
+| `scripts` | Image builds and rollouts |
 
-## Tech Stack
+## Run it locally
 
-### Frontend
-- **Framework**: Next.js 15.5.4 (with Turbopack)
-- **UI Library**: React 19.1.0
-- **Styling**: TailwindCSS 4
-- **State Management**: TanStack React Query 5
-- **Animations**: Framer Motion
-- **AI**: Google Generative AI (Gemini)
-- **Protocol**: Model Context Protocol (MCP) SDK
-- **Observability**: OpenTelemetry Web SDK
-
-### Backend Services
-- **Framework**: Spring Boot 4.0.0
-- **Language**: Java 25
-- **Communication**: gRPC
-- **Database**: MongoDB
-- **Authentication**: JWT
-- **Observability**: OpenTelemetry Java SDK
-
-### Infrastructure
-- **Containerization**: Docker & Docker Compose
-- **Database**: MongoDB with Sharding Support
-- **Monitoring**: Grafana LGTM Stack (Loki, Grafana, Tempo, Mimir)
-- **Telemetry**: OpenTelemetry Collector
-
-## Features
-
-- Event discovery and browsing
-- Booking management (create, view, manage bookings)
-- User authentication and registration
-- AI chat assistant powered by Gemini with MCP integration
-- Full observability with distributed tracing and metrics
-- Responsive UI with animations
-- JWT-based authentication
-- Scalable microservices architecture with MongoDB sharding
-
-## Prerequisites
-
-Before running the project, ensure you have the following installed:
-
-- **Docker** (v20.10 or higher)
-- **Docker Compose** (v2.0 or higher)
-- **Node.js** (v20 or higher) - for local frontend development
-- **Java JDK** (v25) - for local backend development
-- **Gradle** (v8.0 or higher) - for building backend services
-
-## Installation & Setup
-
-### 1. Clone the Repository
+You need Docker with Compose.
 
 ```bash
-git clone <repository-url>
-cd Pulsar
+cp .env.example .env
+docker compose up --build
 ```
 
-### 2. Environment Configuration
+Before starting, fill in `MONGO_INITDB_ROOT_PASSWORD` and `JWT_SECRET` (at least 32 characters) in `.env`. The chat assistant also needs `GEMINI_API_KEY`.
 
-Create a `.env` file in the root directory with the following variables:
+The app is at http://localhost:3000 and Grafana is at http://localhost:5001. Sample accounts are in `database/seed/users.js`.
 
-```env
-# Gemini AI API Key
-NEXT_PUBLIC_GEMINI_API_KEY=your_gemini_api_key_here
-
-# MongoDB Configuration
-MONGO_INITDB_ROOT_USERNAME=root
-MONGO_INITDB_ROOT_PASSWORD=change-me
-
-# Grafana SMTP Configuration (Optional)
-GF_SMTP_ENABLED=true
-GF_SMTP_HOST=smtp.gmail.com:587
-GF_SMTP_USER=your_email@gmail.com
-GF_SMTP_PASSWORD=your_app_password
-GF_SMTP_FROM_ADDRESS=your_email@gmail.com
-GF_SMTP_FROM_NAME=Grafana Alerts
-```
-
-### 3. Build and Run with Docker Compose
+## Run the tests
 
 ```bash
-docker-compose up --build
-
-docker-compose up --build -d
+(cd services && ./gradlew check)
+(cd apps/web && npm ci && npm run typecheck)
+(cd infrastructure/terraform/environments/production && terraform init -backend=false && terraform test)
 ```
 
-## Project Structure
+## Deploy it
 
-```
-Pulsar/
-├── frontend/                 # Next.js frontend application
-│   ├── src/
-│   │   ├── app/             # Next.js App Router pages
-│   │   ├── components/      # React components
-│   │   ├── features/        # Feature-based modules
-│   │   └── lib/             # Utilities and configurations
-│   └── Dockerfile
-│
-├── services/                # Backend microservices
-│   ├── auth-service/        # Authentication & authorization
-│   ├── booking-service/     # Booking management
-│   ├── event-service/       # Event management
-│   └── user-service/        # User profile management
-│
-├── mongodb/                 # MongoDB configuration
-│   ├── migration/           # Database initialization scripts
-│   └── sharding/            # Sharding cluster setup
-│
-└── docker-compose.yml       # Multi-container orchestration
-```
-
-
-
-## Monitoring & Observability
-
-The project includes comprehensive observability:
-
-1. **Distributed Tracing**: Track requests across all microservices
-2. **Centralized Logging**: Aggregate logs from all services
-3. **Metrics Collection**: Monitor service health and performance
-4. **Grafana Dashboards**: Visualize all telemetry data
-
-Access Grafana to view:
-- Service health metrics
-- Request traces
-- Error rates and latencies
-- Custom dashboards
-
-## Database Management
-
-### MongoDB Initialization
-
-The database is automatically initialized with the script in `mongodb/migration/init-db.js` when the container starts.
-
-### Sharding Setup
-
-For production deployment with sharding:
-
-```bash
-cd mongodb/sharding
-./setup-cluster.sh
-```
-
-Refer to the individual `docker-compose.yml` files in `pc_1`, `pc_2`, `pc_3`, `pc_4` directories for distributed sharding configuration.
-
-## Authentication Flow
-
-1. User registers/logs in through the frontend
-2. Auth service validates credentials
-3. JWT token is generated and stored client-side
-4. Token is included in subsequent requests
-5. Services validate tokens using shared secret
-
-## AI Chat Integration
-
-The AI chat feature uses:
-- **Gemini AI**: For natural language understanding and generation
-- **Model Context Protocol (MCP)**: For structured communication with backend services
-- **MCP Servers**: Event and Booking services expose MCP endpoints for AI queries
+- [Architecture](docs/architecture.md)
+- [IP plan](docs/ip-plan.md)
+- [Setup](docs/setup.md)
+- [Operations](docs/operations.md)
 
 ## Screenshots
 
-<img width="1893" height="1066" alt="Screenshot 2026-02-10 085211" src="https://github.com/user-attachments/assets/0bda1612-95b6-4b95-9a83-e131f96b015b" />
-<img width="1906" height="1069" alt="Screenshot 2026-02-10 084500" src="https://github.com/user-attachments/assets/b5e2af7d-e3d3-4d94-bd2a-5904d8b5973d" />
-<img width="1903" height="1067" alt="Screenshot 2026-02-10 084610" src="https://github.com/user-attachments/assets/7b6dc3d1-18a0-46ff-925f-d2900de04ca7" />
-<img width="1908" height="1066" alt="Screenshot 2026-02-10 084713" src="https://github.com/user-attachments/assets/301b7871-75c4-438b-aebd-c8c6d454d746" />
-<img width="1899" height="1065" alt="Screenshot 2026-02-10 085020" src="https://github.com/user-attachments/assets/79e620e9-e73b-4297-bedd-3caceb4ebf46" />
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
----
-
-<p align="center">
-  Made with ❤️ by <a href="https://github.com/Artificed">Artificed</a>
-
-</p>
-
+![Screenshot](https://github.com/user-attachments/assets/0bda1612-95b6-4b95-9a83-e131f96b015b)
+![Screenshot](https://github.com/user-attachments/assets/b5e2af7d-e3d3-4d94-bd2a-5904d8b5973d)
+![Screenshot](https://github.com/user-attachments/assets/7b6dc3d1-18a0-46ff-925f-d2900de04ca7)
+![Screenshot](https://github.com/user-attachments/assets/301b7871-75c4-438b-aebd-c8c6d454d746)
+![Screenshot](https://github.com/user-attachments/assets/79e620e9-e73b-4297-bedd-3caceb4ebf46)
