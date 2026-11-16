@@ -1,0 +1,229 @@
+name: Pipeline
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      service:
+        description: Service to deploy
+        type: choice
+        default: all
+        options:
+          - all
+          - auth-service
+          - booking-service
+          - event-service
+          - user-service
+          - web
+      strategy:
+        description: Rollout strategy
+        type: choice
+        default: rolling
+        options:
+          - rolling
+          - canary
+          - blue-green
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipeline-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Find changed services
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      infrastructure: ${{ steps.filter.outputs.infrastructure }}
+      java: ${{ steps.select.outputs.java }}
+      manifests: ${{ steps.filter.outputs.manifests }}
+      services: ${{ steps.select.outputs.services }}
+      web: ${{ steps.select.outputs.web }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - id: filter
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: |
+            shared: &shared
+              - proto/**
+              - services/Dockerfile
+              - services/build-logic/**
+              - services/contracts/**
+              - services/gradle/**
+              - services/gradle.properties
+              - services/settings.gradle
+            auth-service:
+              - *shared
+              - services/auth-service/**
+            booking-service:
+              - *shared
+              - services/booking-service/**
+            event-service:
+              - *shared
+              - services/event-service/**
+            user-service:
+              - *shared
+              - services/user-service/**
+            web:
+              - apps/web/**
+            manifests:
+              - kubernetes/apps/**
+            infrastructure:
+              - .github/workflows/**
+              - compose.yaml
+              - database/**
+              - infrastructure/**
+              - kubernetes/**
+              - scripts/**
+
+      - id: select
+        env:
+          CHANGED: ${{ steps.filter.outputs.changes }}
+          REQUESTED: ${{ inputs.service }}
+        run: |
+          services=$(jq --compact-output --null-input --argjson changed "$CHANGED" --arg requested "$REQUESTED" '
+            ["user-service", "event-service", "auth-service", "booking-service", "web"]
+            | map(select(. as $service
+                | if $requested == "" then $changed | index($service)
+                  else $requested == "all" or $requested == $service
+                  end))')
+          {
+            echo "services=$services"
+            echo "java=$(jq --compact-output 'map(select(. != "web"))' <<<"$services")"
+            echo "web=$(jq 'index("web") != null' <<<"$services")"
+          } >>"$GITHUB_OUTPUT"
+
+  test-services:
+    name: Test ${{ matrix.service }}
+    needs: changes
+    if: needs.changes.outputs.java != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.changes.outputs.java) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - run: ./gradlew ":${{ matrix.service }}:check"
+        working-directory: services
+
+  test-web:
+    name: Test web
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+
+  test-infrastructure:
+    name: Test infrastructure
+    needs: changes
+    if: needs.changes.outputs.infrastructure == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.15.4
+
+      - name: Check Terraform
+        working-directory: infrastructure/terraform/environments/production
+        run: |
+          terraform fmt -check -recursive ../..
+          terraform init -backend=false -input=false -lockfile=readonly
+          terraform validate
+          terraform test
+
+      - name: Check Ansible
+        working-directory: infrastructure/ansible
+        run: |
+          ansible-galaxy collection install --requirements-file requirements.yaml
+          ansible-playbook site.yaml --syntax-check
+
+      - name: Render the manifests
+        run: |
+          for directory in apps/overlays/production mongodb/resources observability platform/resources; do
+            kubectl kustomize "kubernetes/$directory" >/dev/null
+          done
+
+      - name: Render the charts
+        run: scripts/render-charts.sh
+
+      - name: Check the scripts
+        run: shellcheck scripts/*.sh
+
+      - name: Check the compose file
+        env:
+          JWT_SECRET: check
+          MONGO_INITDB_ROOT_PASSWORD: check
+          MONGO_INITDB_ROOT_USERNAME: check
+        run: docker compose config --quiet
+
+  deploy:
+    name: Deploy
+    needs:
+      - changes
+      - test-infrastructure
+      - test-services
+      - test-web
+    if: >-
+      !cancelled() && !failure()
+      && vars.DEPLOY_ENABLED == 'true'
+      && github.event_name != 'pull_request'
+      && github.ref == 'refs/heads/main'
+      && (needs.changes.outputs.services != '[]' || needs.changes.outputs.manifests == 'true')
+    runs-on:
+      - self-hosted
+      - pulsar
+    timeout-minutes: 90
+    environment: production
+    env:
+      SERVICES: ${{ join(fromJSON(needs.changes.outputs.services), ' ') }}
+      STRATEGY: ${{ inputs.strategy || 'rolling' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build and push the images
+        run: |
+          for service in $SERVICES; do
+            scripts/build-image.sh "$service" "$GITHUB_SHA"
+          done
+
+      - name: Apply the manifests
+        run: scripts/apply-apps.sh "$GITHUB_SHA"
+
+      - name: Roll out the new images
+        run: |
+          for service in $SERVICES; do
+            scripts/rollout.sh "$service" "registry.pulsar.local/pulsar/$service:$GITHUB_SHA" "$STRATEGY"
+          done
