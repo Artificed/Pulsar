@@ -46,6 +46,8 @@ Before starting, fill in `MONGO_INITDB_ROOT_PASSWORD` and `JWT_SECRET` (at least
 
 The app is at http://localhost:3000 and Grafana is at http://localhost:5001. Sample accounts are in `database/seed/users.js`.
 
+MongoDB doesn't start on Linux kernels 6.19 to 7.0.13. If the `mongodb` container stops right away, update Docker Desktop, or OrbStack to 2.2.2 or newer.
+
 ## Run the tests
 
 ```bash
