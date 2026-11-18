@@ -29,6 +29,12 @@ public class CreateBookingCommandHandler implements CreateBookingCommand {
     public Id execute(CreateBookingRequest request) {
         log.info("Executing CreateBookingCommand for userId: {}, eventId: {}, quantity: {}", 
                 request.userId(), request.eventId(), request.quantity());
+
+        Booking booking = Booking.create(
+                request.userId(),
+                request.eventId(),
+                request.quantity()
+        );
         
         if (!userServicePort.existsById(request.userId())) {
             log.warn("Failed to create booking - user not found with id: {}", request.userId());
@@ -56,12 +62,6 @@ public class CreateBookingCommandHandler implements CreateBookingCommand {
         
         log.info("Successfully reserved {} seats for event {}. Remaining seats: {}", 
                 request.quantity(), request.eventId(), updateResult.seatsAvailable());
-
-        Booking booking = Booking.create(
-                request.userId(),
-                request.eventId(),
-                request.quantity()
-        );
 
         Booking savedBooking = commandRepository.insert(booking);
         log.info("Successfully created booking with id: {}", savedBooking.getId().getValue());
