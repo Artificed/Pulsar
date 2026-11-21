@@ -42,6 +42,7 @@ spec:
       to:
         - operation:
             methods:
+              - GET
               - POST
             paths:
               - /bookings

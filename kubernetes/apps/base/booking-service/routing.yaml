@@ -33,6 +33,10 @@ spec:
           weight: 0
     - name: bookings
       match:
+        - method:
+            exact: GET
+          uri:
+            exact: /bookings
         - uri:
             prefix: /bookings/
       route:
