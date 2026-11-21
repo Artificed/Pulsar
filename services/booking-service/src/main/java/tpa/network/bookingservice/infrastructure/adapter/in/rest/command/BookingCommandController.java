@@ -8,6 +8,8 @@ import tpa.network.bookingservice.domain.port.in.command.CreateBookingCommand;
 import tpa.network.bookingservice.domain.port.in.command.DeleteBookingCommand;
 import tpa.network.bookingservice.infrastructure.adapter.in.rest.command.dto.*;
 
+import java.security.Principal;
+
 @Slf4j
 @RestController
 @RequestMapping("/bookings")
@@ -18,11 +20,11 @@ public class BookingCommandController {
     private final DeleteBookingCommand deleteBookingCommand;
 
     @PostMapping
-    public ResponseEntity<CreateBookingResponse> createBooking(@RequestBody CreateBookingRequest request) {
+    public ResponseEntity<CreateBookingResponse> createBooking(Principal user, @RequestBody CreateBookingRequest request) {
         log.info("REST API - Received request to create booking for userId: {}, eventId: {}", 
-                request.userId(), request.eventId());
+                user.getName(), request.eventId());
         var dto = new CreateBookingCommand.CreateBookingRequest(
-                request.userId(), request.eventId(), request.quantity()
+                user.getName(), request.eventId(), request.quantity()
         );
 
         var id = createBookingCommand.execute(dto);
@@ -31,9 +33,9 @@ public class BookingCommandController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<DeleteBookingResponse> deleteBooking(@PathVariable String id) {
+    public ResponseEntity<DeleteBookingResponse> deleteBooking(Principal user, @PathVariable String id) {
         log.info("REST API - Received request to delete booking with id: {}", id);
-        var dto = new DeleteBookingCommand.DeleteBookingRequest(id);
+        var dto = new DeleteBookingCommand.DeleteBookingRequest(id, user.getName());
 
         var bookingId = deleteBookingCommand.execute(dto);
         log.info("REST API - Successfully deleted booking with id: {}", bookingId.getValue());

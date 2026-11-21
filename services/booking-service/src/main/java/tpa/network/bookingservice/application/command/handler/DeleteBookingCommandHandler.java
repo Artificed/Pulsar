@@ -7,26 +7,24 @@ import tpa.network.bookingservice.domain.exception.BookingNotFoundException;
 import tpa.network.bookingservice.domain.model.shared.Id;
 import tpa.network.bookingservice.domain.port.in.command.DeleteBookingCommand;
 import tpa.network.bookingservice.domain.port.out.command.BookingCommandRepositoryPort;
-import tpa.network.bookingservice.domain.port.out.query.BookingQueryRepositoryPort;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class DeleteBookingCommandHandler implements DeleteBookingCommand {
-    private final BookingQueryRepositoryPort queryRepository;
     private final BookingCommandRepositoryPort commandRepository;
 
     @Override
     public Id execute(DeleteBookingRequest request) {
         log.info("Executing DeleteBookingCommand for bookingId: {}", request.id());
         
-        if (queryRepository.findById(request.id()).isEmpty()) {
-            log.warn("Failed to delete booking - booking not found with id: {}", request.id());
-            throw new BookingNotFoundException();
-        }
+        var booking = commandRepository.deleteByIdAndUserId(request.id(), request.userId())
+                .orElseThrow(() -> {
+                    log.warn("Failed to delete booking - booking not found with id: {}", request.id());
+                    return new BookingNotFoundException();
+                });
 
-        var deletedId = commandRepository.deleteById(request.id());
-        log.info("Successfully deleted booking with id: {}", deletedId.getValue());
-        return deletedId;
+        log.info("Successfully deleted booking with id: {}", booking.getId().getValue());
+        return booking.getId();
     }
 }
