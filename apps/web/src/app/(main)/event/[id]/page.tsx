@@ -73,7 +73,7 @@ export default function EventDetail() {
   const [selectedSeats, setSelectedSeats] = useState(1);
   const [bookingError, setBookingError] = useState<string | null>(null);
   const [bookingSuccess, setBookingSuccess] = useState(false);
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
 
   const { data: event, isLoading, error } = useQuery({
     queryKey: ['event', params.id],
@@ -89,8 +89,8 @@ export default function EventDetail() {
   const isPastEvent = event ? new Date(event.datetime) < new Date() : false;
 
   const createBookingMutation = useMutation({
-    mutationFn: async ({ userId, eventId, quantity }: { userId: string; eventId: string; quantity: number }) => {
-      const response = await bookingService.createBooking({ userId, eventId, quantity });
+    mutationFn: async ({ eventId, quantity }: { eventId: string; quantity: number }) => {
+      const response = await bookingService.createBooking({ eventId, quantity });
       if (response.statusCode === 200 || response.statusCode === 201) {
         return response.payload;
       }
@@ -110,7 +110,7 @@ export default function EventDetail() {
   });
 
   const handleBookNow = () => {
-    if (!isAuthenticated || !user) {
+    if (!isAuthenticated) {
       router.push(`/login?redirect=/event/${params.id}`);
       return;
     }
@@ -119,7 +119,6 @@ export default function EventDetail() {
 
     setBookingError(null);
     createBookingMutation.mutate({
-      userId: user.userId,
       eventId: event.id,
       quantity: selectedSeats,
     });
