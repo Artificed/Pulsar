@@ -24,6 +24,7 @@ services:
     environment:
       <<: *otel
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      AUTH_SERVICE_URL: http://auth-service:8080
       EVENT_MCP_SERVER_URL: http://event-service:8080/mcp
       BOOKING_MCP_SERVER_URL: http://booking-service:8080/mcp
     depends_on:
