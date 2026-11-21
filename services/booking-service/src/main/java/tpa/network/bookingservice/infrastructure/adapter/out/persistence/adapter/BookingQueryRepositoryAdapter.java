@@ -19,19 +19,9 @@ public class BookingQueryRepositoryAdapter implements BookingQueryRepositoryPort
     private final BookingPersistenceMapper mapper;
 
     @Override
-    public List<BookingReadModel> findAll() {
-        log.debug("Querying all bookings from database");
-        var bookings = repository.findAll().stream()
-                .map(mapper::toReadModel)
-                .toList();
-        log.debug("Found {} bookings in database", bookings.size());
-        return bookings;
-    }
-
-    @Override
-    public Optional<BookingReadModel> findById(String id) {
+    public Optional<BookingReadModel> findByIdAndUserId(String id, String userId) {
         log.debug("Querying booking by id: {} from database", id);
-        var booking = repository.findById(id)
+        var booking = repository.findByIdAndUserId(id, userId)
                 .map(mapper::toReadModel);
         if (booking.isPresent()) {
             log.debug("Found booking with id: {}", id);

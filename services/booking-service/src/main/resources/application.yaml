@@ -20,6 +20,9 @@ grpc:
       address: ${EVENT_SERVICE_GRPC_ADDRESS:static://event-service:9090}
       negotiation-type: plaintext
 
+jwt:
+  secret: ${JWT_SECRET}
+
 management:
   endpoints:
     web:

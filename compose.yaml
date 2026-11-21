@@ -83,6 +83,7 @@ services:
         SERVICE: booking-service
     environment:
       <<: *otel
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       MONGODB_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongodb:27017/pulsar_booking_db?authSource=admin
     ports:
       - "8083:8080"

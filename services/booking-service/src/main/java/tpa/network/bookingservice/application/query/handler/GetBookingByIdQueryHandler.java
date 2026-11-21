@@ -16,9 +16,9 @@ public class GetBookingByIdQueryHandler implements GetBookingByIdQuery {
     private final BookingQueryRepositoryPort queryRepository;
 
     @Override
-    public Optional<BookingReadModel> execute(String id) {
+    public Optional<BookingReadModel> execute(String id, String userId) {
         log.info("Executing GetBookingByIdQuery for bookingId: {}", id);
-        var booking = queryRepository.findById(id);
+        var booking = queryRepository.findByIdAndUserId(id, userId);
         if (booking.isPresent()) {
             log.info("Successfully retrieved booking with id: {}", id);
         } else {

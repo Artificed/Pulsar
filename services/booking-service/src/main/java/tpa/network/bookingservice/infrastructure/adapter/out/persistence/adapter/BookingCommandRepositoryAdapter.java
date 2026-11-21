@@ -4,10 +4,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 import tpa.network.bookingservice.domain.model.booking.Booking;
-import tpa.network.bookingservice.domain.model.shared.Id;
 import tpa.network.bookingservice.domain.port.out.command.BookingCommandRepositoryPort;
 import tpa.network.bookingservice.infrastructure.adapter.out.persistence.mapper.BookingPersistenceMapper;
 import tpa.network.bookingservice.infrastructure.adapter.out.persistence.mongodb.repository.BookingRepository;
+
+import java.util.Optional;
 
 @Slf4j
 @Repository
@@ -26,10 +27,9 @@ public class BookingCommandRepositoryAdapter implements BookingCommandRepository
     }
 
     @Override
-    public Id deleteById(String id) {
+    public Optional<Booking> deleteByIdAndUserId(String id, String userId) {
         log.debug("Deleting booking from database with id: {}", id);
-        repository.deleteById(id);
-        log.debug("Successfully deleted booking with id: {}", id);
-        return Id.fromString(id);
+        return repository.deleteByIdAndUserId(id, userId)
+                .map(mapper::toBooking);
     }
 }

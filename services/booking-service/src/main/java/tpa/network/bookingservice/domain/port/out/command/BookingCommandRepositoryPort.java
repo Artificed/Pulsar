@@ -1,9 +1,10 @@
 package tpa.network.bookingservice.domain.port.out.command;
 
 import tpa.network.bookingservice.domain.model.booking.Booking;
-import tpa.network.bookingservice.domain.model.shared.Id;
+
+import java.util.Optional;
 
 public interface BookingCommandRepositoryPort {
     Booking insert(Booking booking);
-    Id deleteById(String id);
+    Optional<Booking> deleteByIdAndUserId(String id, String userId);
 }
