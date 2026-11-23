@@ -33,6 +33,33 @@ spec:
           weight: 0
 ---
 apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: auth-service-internal
+  labels:
+    app.kubernetes.io/name: auth-service
+spec:
+  hosts:
+    - auth-service.pulsar.svc.cluster.local
+  gateways:
+    - mesh
+  http:
+    - name: http
+      route:
+        - destination:
+            host: auth-service
+            subset: stable
+            port:
+              number: 8080
+          weight: 100
+        - destination:
+            host: auth-service
+            subset: canary
+            port:
+              number: 8080
+          weight: 0
+---
+apiVersion: networking.istio.io/v1
 kind: DestinationRule
 metadata:
   name: auth-service

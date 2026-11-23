@@ -24,6 +24,18 @@ spec:
               - POST
             paths:
               - /auth/*
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/pulsar/sa/web
+      to:
+        - operation:
+            ports:
+              - "8080"
+            methods:
+              - POST
+            paths:
+              - /auth/validate
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy

@@ -68,6 +68,9 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: istio-ingress
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: web
       ports:
         - port: 8080
   egress:
@@ -200,6 +203,9 @@ spec:
         - port: 3000
   egress:
     - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: auth-service
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: event-service

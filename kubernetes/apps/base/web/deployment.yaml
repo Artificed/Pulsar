@@ -29,6 +29,8 @@ spec:
           env:
             - name: OTEL_SERVICE_NAME
               value: web
+            - name: AUTH_SERVICE_URL
+              value: http://auth-service:8080
             - name: EVENT_MCP_SERVER_URL
               value: http://event-service:8080/mcp
             - name: BOOKING_MCP_SERVER_URL
