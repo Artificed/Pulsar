@@ -2,13 +2,13 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { jwtDecode } from "jwt-decode";
+import { endSession, getAccessToken, onSessionEnd, saveSession } from "@/features/auth/session";
 import { otelLog } from "@/lib/otel/instrumentation";
 
 interface JwtPayload {
   sub: string;
   username: string;
   email: string;
-  exp: number;
 }
 
 interface User {
@@ -27,86 +27,57 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function readUser(accessToken: string): User | null {
+  try {
+    const decoded = jwtDecode<JwtPayload>(accessToken);
+    return {
+      userId: decoded.sub,
+      username: decoded.username,
+      email: decoded.email,
+    };
+  } catch (error) {
+    otelLog.error("Failed to decode access token", { error: String(error) });
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [user, setUser] = useState<User | null>(null);
+  const isAuthenticated = user !== null;
 
   useEffect(() => {
-    checkAuth();
+    const unsubscribe = onSessionEnd(() => setUser(null));
+
+    getAccessToken()
+      .then((accessToken) => {
+        if (accessToken) {
+          setUser(readUser(accessToken));
+        }
+      })
+      .finally(() => setIsLoading(false));
+
+    return unsubscribe;
   }, []);
 
-  const checkAuth = () => {
-    const accessToken = localStorage.getItem("accessToken");
-    
-    if (!accessToken) {
-      otelLog.debug("No access token found in localStorage");
-      setIsAuthenticated(false);
-      setIsLoading(false);
+  const login = (accessToken: string, refreshToken: string) => {
+    const loggedInUser = readUser(accessToken);
+    if (!loggedInUser) {
+      endSession();
       return;
     }
 
-    try {
-      const decoded = jwtDecode<JwtPayload>(accessToken);
-      
-      if (decoded.exp * 1000 < Date.now()) {
-        otelLog.info("Access token expired", { userId: decoded.sub });
-        clearTokens();
-        setIsLoading(false);
-        return;
-      }
-
-      otelLog.info("User authenticated from stored token", { 
-        userId: decoded.sub, 
-        username: decoded.username 
-      });
-      setIsAuthenticated(true);
-      setUser({
-        userId: decoded.sub,
-        username: decoded.username,
-        email: decoded.email,
-      });
-    } catch (error) {
-      otelLog.warn("Failed to decode access token", { error: String(error) });
-      clearTokens();
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const clearTokens = () => {
-    otelLog.info("Clearing authentication tokens");
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("refreshToken");
-    setIsAuthenticated(false);
-    setUser(null);
-  };
-
-  const login = (accessToken: string, refreshToken: string) => {
-    localStorage.setItem("accessToken", accessToken);
-    localStorage.setItem("refreshToken", refreshToken);
-    
-    try {
-      const decoded = jwtDecode<JwtPayload>(accessToken);
-      otelLog.info("User logged in successfully", { 
-        userId: decoded.sub, 
-        username: decoded.username 
-      });
-      setIsAuthenticated(true);
-      setUser({
-        userId: decoded.sub,
-        username: decoded.username,
-        email: decoded.email,
-      });
-    } catch (error) {
-      otelLog.error("Failed to decode token during login", { error: String(error) });
-      clearTokens();
-    }
+    saveSession(accessToken, refreshToken);
+    setUser(loggedInUser);
+    otelLog.info("User logged in successfully", {
+      userId: loggedInUser.userId,
+      username: loggedInUser.username
+    });
   };
 
   const logout = () => {
     otelLog.info("User logged out", { userId: user?.userId });
-    clearTokens();
+    endSession();
   };
 
   return (

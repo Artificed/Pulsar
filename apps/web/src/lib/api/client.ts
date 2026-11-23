@@ -6,7 +6,7 @@ class ApiClient {
   private instance: AxiosInstance;
   private baseURL: string;
 
-  constructor(baseURL: string) {
+  constructor(baseURL: string, getAccessToken?: () => Promise<string | null>) {
     this.baseURL = baseURL;
     this.instance = axios.create({
       baseURL,
@@ -14,11 +14,15 @@ class ApiClient {
     });
 
     this.instance.interceptors.request.use(
-      (config: InternalAxiosRequestConfig) => {
+      async (config: InternalAxiosRequestConfig) => {
         const traceHeaders = injectTraceContext();
         Object.entries(traceHeaders).forEach(([key, value]) => {
           config.headers.set(key, value);
         });
+        const accessToken = await getAccessToken?.();
+        if (accessToken) {
+          config.headers.set("Authorization", `Bearer ${accessToken}`);
+        }
         return config;
       },
       (error) => Promise.reject(error)

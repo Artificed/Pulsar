@@ -86,7 +86,7 @@ export default function BookingsPage() {
       if (!user?.userId) {
         throw new Error('User not authenticated');
       }
-      const response = await bookingService.getBookingsByUserId(user.userId);
+      const response = await bookingService.getMyBookings();
       if (response.statusCode === 200 && response.payload) {
         return response.payload;
       }

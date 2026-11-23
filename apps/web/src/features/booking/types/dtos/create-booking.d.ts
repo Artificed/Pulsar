@@ -1,5 +1,4 @@
 export interface CreateBookingRequest {
-  userId: string;
   eventId: string;
   quantity: number;
 }
