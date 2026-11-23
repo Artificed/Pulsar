@@ -3,15 +3,21 @@ import { NextRequest, NextResponse } from 'next/server';
 import { Client } from '@modelcontextprotocol/sdk/client';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { trace, context, propagation, SpanKind, SpanStatusCode } from '@opentelemetry/api';
+import { AuthenticatedUser } from '@/features/auth/types/auth';
+import { ValidateTokenRequest, ValidateTokenResponse } from '@/features/auth/types/dtos/validate-token';
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
 
-const MCP_SERVER_URLS = [
-  process.env.EVENT_MCP_SERVER_URL || 'http://localhost:8082/mcp',
-  process.env.BOOKING_MCP_SERVER_URL || 'http://localhost:8083/mcp'
-].filter(Boolean);
+const AUTH_SERVICE_URL = process.env.AUTH_SERVICE_URL || 'http://localhost:8081';
+const EVENT_MCP_SERVER_URL = process.env.EVENT_MCP_SERVER_URL || 'http://localhost:8082/mcp';
+const BOOKING_MCP_SERVER_URL = process.env.BOOKING_MCP_SERVER_URL || 'http://localhost:8083/mcp';
 
-const BLOCKED_TOOLS = new Set(['createEvent', 'deleteEvent', 'getAllBookings', 'deleteBooking']);
+const BLOCKED_TOOLS = new Set(['createEvent', 'deleteEvent']);
+
+interface McpServer {
+  url: string;
+  headers?: Record<string, string>;
+}
 
 const SYSTEM_PROMPT_BASE = `You are Pulsar AI, a friendly and helpful event assistant for the Pulsar planetarium and cosmic event platform.
 
@@ -56,7 +62,7 @@ Final responsibility:
 After receiving real tool data, always format the information clearly and present it in a warm, enthusiastic, cosmic-themed tone.
 Keep responses concise, helpful, and friendly.`;
 
-function buildSystemPrompt(user: { userId: string; username: string; email: string } | null): string {
+function buildSystemPrompt(user: AuthenticatedUser | null): string {
   if (!user) {
     return SYSTEM_PROMPT_BASE + `
 
@@ -68,12 +74,12 @@ Do NOT attempt to call createBooking or access user-specific booking data.`;
   return SYSTEM_PROMPT_BASE + `
 
 CURRENT USER CONTEXT:
-- User ID: ${user.userId}
 - Username: ${user.username}
 - Email: ${user.email}
 
-When creating bookings, use the User ID above (${user.userId}) as the userId parameter.
-When the user asks about "my bookings", you can fetch their bookings using their User ID.
+The booking tools always act on this user's own bookings, so never ask for a user ID.
+When the user asks about "my bookings", call getMyBookings.
+Before calling deleteBooking, say which booking will be cancelled and wait for the user to confirm.
 Address the user by their name (${user.username}) when appropriate to make the interaction more personal.`;
 }
 
@@ -114,11 +120,34 @@ function convertSchema(schema: any): any {
   return result;
 }
 
-async function getMcpClients() {
+async function getUser(accessToken: string | undefined): Promise<AuthenticatedUser | null> {
+  if (!accessToken) return null;
+
+  try {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    propagation.inject(context.active(), headers);
+
+    const payload: ValidateTokenRequest = { accessToken };
+    const response = await fetch(`${AUTH_SERVICE_URL}/auth/validate`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(5000),
+    });
+
+    const { valid, user }: ValidateTokenResponse = await response.json();
+    return valid && user ? user : null;
+  } catch (error) {
+    console.warn('[Chat API] Failed to check the login token:', error);
+    return null;
+  }
+}
+
+async function getMcpClients(servers: McpServer[]) {
   const tracer = trace.getTracer('frontend');
   
   const clients = await Promise.all(
-    MCP_SERVER_URLS.map(async (url, index) => {
+    servers.map(async ({ url, headers: serverHeaders }, index) => {
       return tracer.startActiveSpan(`mcp.connect.${new URL(url).hostname}`, { kind: SpanKind.CLIENT }, async (span) => {
         try {
           span.setAttribute('mcp.server.url', url);
@@ -128,7 +157,7 @@ async function getMcpClients() {
             version: '1.0.0',
           });
           
-          const headers: Record<string, string> = {};
+          const headers: Record<string, string> = { ...serverHeaders };
           propagation.inject(context.active(), headers);
           
           const transport = new StreamableHTTPClientTransport(new URL(url), {
@@ -160,7 +189,9 @@ export async function POST(request: NextRequest) {
     let mcpClients: { client: Client; url: string }[] = [];
     
     try {
-      const { message, history, user } = await request.json();
+      const { message, history } = await request.json();
+      const accessToken = request.headers.get('authorization')?.replace(/^Bearer /, '');
+      const user = await getUser(accessToken);
       rootSpan.setAttribute('user.id', user?.userId || 'anonymous');
       rootSpan.setAttribute('message.length', message?.length || 0);
       
@@ -180,8 +211,13 @@ export async function POST(request: NextRequest) {
 
     let tools: { name: string; description: string; parameters: any; serverUrl: string }[] = [];
     try {
-      console.log('[Chat API] Connecting to MCP servers:', MCP_SERVER_URLS);
-      mcpClients = await getMcpClients();
+      const mcpServers: McpServer[] = [{ url: EVENT_MCP_SERVER_URL }];
+      if (user) {
+        mcpServers.push({ url: BOOKING_MCP_SERVER_URL, headers: { Authorization: `Bearer ${accessToken}` } });
+      }
+
+      console.log('[Chat API] Connecting to MCP servers:', mcpServers.map(({ url }) => url));
+      mcpClients = await getMcpClients(mcpServers);
       console.log('[Chat API] Connected to MCP servers:', mcpClients.length);
       
       const allTools = await Promise.all(

@@ -3,13 +3,12 @@
 import { useRef, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useChat, Message } from '@/components/providers/chat-provider';
-import { useAuth } from '@/components/providers/auth-provider';
+import { getAccessToken } from '@/features/auth/session';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
 export default function FloatingChat() {
   const { messages, setMessages, isOpen, setIsOpen } = useChat();
-  const { user, isAuthenticated } = useAuth();
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -77,19 +76,16 @@ export default function FloatingChat() {
         content: msg.content,
       }));
 
+      const accessToken = await getAccessToken();
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
         },
         body: JSON.stringify({
           message: messageText,
           history,
-          user: isAuthenticated && user ? {
-            userId: user.userId,
-            username: user.username,
-            email: user.email,
-          } : null,
         }),
       });
 
