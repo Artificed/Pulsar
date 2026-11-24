@@ -118,8 +118,23 @@ services:
       - "5001:3000"
       - "4317:4317"
       - "4318:4318"
+    configs:
+      - source: grafana-dashboards
+        target: /otel-lgtm/grafana/conf/provisioning/dashboards/pulsar.yaml
     volumes:
       - lgtm_data:/data
+      - ./kubernetes/observability/dashboards/pulsar-logs.json:/otel-lgtm/pulsar/pulsar-logs.json:ro
+      - ./kubernetes/observability/dashboards/pulsar-services.json:/otel-lgtm/pulsar/pulsar-services.json:ro
+
+configs:
+  grafana-dashboards:
+    content: |
+      apiVersion: 1
+      providers:
+        - name: Pulsar
+          type: file
+          options:
+            path: /otel-lgtm/pulsar
 
 volumes:
   mongodb_data:
