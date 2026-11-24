@@ -29,12 +29,20 @@ Istio encrypts all traffic between the services with mutual TLS. Calls that aren
 | Service | Accepts |
 |---|---|
 | web | Ingress gateway |
-| auth-service | `POST /auth/*` from the ingress gateway |
+| auth-service | `POST /auth/*` from the ingress gateway, `POST /auth/validate` from web |
 | event-service | `GET /events` from the ingress gateway, MCP from web, gRPC from booking-service |
 | booking-service | `/bookings` from the ingress gateway, MCP from web |
 | user-service | gRPC from auth-service and booking-service |
 
 The only outside address the services can call is the Gemini API, and only from web.
+
+## Logins
+
+`auth-service` gives out an access token that lasts an hour and a refresh token that lasts a day. The frontend swaps the refresh token for a new pair when the access token runs out.
+
+The booking service checks the access token on every request and takes the user from it. People can only see, make and cancel their own bookings, and a booking that belongs to someone else looks like it doesn't exist.
+
+The chat asks `auth-service` who the token belongs to, then passes it on to the booking service, which checks it again. Without a login the assistant can only look up events. It can't create or delete events for anyone.
 
 ## Rollouts
 

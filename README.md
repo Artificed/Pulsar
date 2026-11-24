@@ -8,7 +8,7 @@ An event booking platform with an AI chat assistant. The backend is four Spring 
 
 The router forwards web traffic to a virtual IP shared by two HAProxy servers, which pass it to the Istio ingress gateway. The gateway sends `/auth`, `/events` and `/bookings` to their services and everything else to the frontend. User records, event changes and the MCP endpoints can't be reached from outside.
 
-The services call each other over gRPC. The event and booking services are also MCP servers, so the Gemini assistant can look up events and make bookings while you chat.
+The services call each other over gRPC. The event and booking services are also MCP servers, so the Gemini assistant can look up events and make or cancel bookings while you chat. It only works with the bookings of whoever is logged in.
 
 Traffic between services is encrypted with mutual TLS, and each service only accepts calls from the ones that need it. MongoDB is split into two shards, and each service logs in with its own account that can only open its own database.
 
