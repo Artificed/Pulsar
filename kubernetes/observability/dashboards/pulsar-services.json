@@ -147,8 +147,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (client, server) (rate(traces_service_graph_request_failed_total[5m]))",
-          "legendFormat": "{{client}} to {{server}}"
+          "expr": "sum by (service, span_name) (rate(traces_spanmetrics_calls_total{span_kind=~\"SPAN_KIND_CLIENT|SPAN_KIND_SERVER\",status_code=\"STATUS_CODE_ERROR\",span_name!~\"fetch GET .+/mcp\"}[5m]))",
+          "legendFormat": "{{service}}: {{span_name}}"
         }
       ],
       "fieldConfig": {
