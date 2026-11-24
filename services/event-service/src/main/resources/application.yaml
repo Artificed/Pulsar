@@ -11,6 +11,10 @@ spring:
 server:
   forward-headers-strategy: framework
 
+logging:
+  level:
+    io.modelcontextprotocol.server: error
+
 management:
   endpoints:
     web:
