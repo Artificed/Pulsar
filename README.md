@@ -8,7 +8,7 @@ An event booking platform with an AI chat assistant. The backend is four Spring 
 
 The router forwards web traffic to a virtual IP shared by two HAProxy servers, which pass it to the Istio ingress gateway. The gateway sends `/auth`, `/events` and `/bookings` to their services and everything else to the frontend. User records, event changes and the MCP endpoints can't be reached from outside.
 
-The services call each other over gRPC. The event and booking services are also MCP servers, so the Gemini assistant can look up events and make bookings while you chat.
+The services call each other over gRPC. The event and booking services are also MCP servers, so the Gemini assistant can look up events and make or cancel bookings while you chat. It only works with the bookings of whoever is logged in.
 
 Traffic between services is encrypted with mutual TLS, and each service only accepts calls from the ones that need it. MongoDB is split into two shards, and each service logs in with its own account that can only open its own database.
 
@@ -65,7 +65,7 @@ MongoDB doesn't start on Linux kernels 6.19 to 7.0.13. If the `mongodb` containe
 
 ## What has been tested
 
-The app runs locally with Docker Compose. The Ansible roles for the servers, certificates, load balancers, registry and Kubernetes nodes were run on Ubuntu 24.04 containers, including a second run with no changes and a failover between the load balancers. Terraform passes its tests against a mocked Proxmox, the manifests and charts render, and the sharding script was run on a small sharded MongoDB.
+The app runs locally with Docker Compose. Logging in, booking, cancelling and the chat were tested end to end in a browser, with a stand-in for Gemini. The Ansible roles for the servers, certificates, load balancers, registry and Kubernetes nodes were run on Ubuntu 24.04 containers, including a second run with no changes and a failover between the load balancers. Terraform passes its tests against a mocked Proxmox, the manifests and charts render, and the sharding script was run on a small sharded MongoDB.
 
 Creating the cluster, installing the platform on it, registering the runner and the router scripts haven't been run on real hardware yet.
 
