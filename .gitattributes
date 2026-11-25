@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.bat text eol=crlf
 *.jar binary
+*.yaml linguist-detectable
+*.rsc linguist-language=RouterOS-Script
