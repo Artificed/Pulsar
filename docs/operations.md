@@ -98,12 +98,3 @@ The router emails a backup and a readable export every night at 02:00. Upload th
 ```
 /system backup load name=<backup file> password=<backup password>
 ```
-
-## When a machine goes down
-
-| What fails | What happens |
-|---|---|
-| One load balancer | The virtual IP moves to the other one |
-| One control plane | The other two keep the cluster running |
-| One worker | Its pods start on the other workers, and MongoDB keeps a majority in every replica set |
-| One Proxmox node | Its VMs restart on the remaining nodes |
