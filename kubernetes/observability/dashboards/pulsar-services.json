@@ -48,7 +48,7 @@
     },
     {
       "id": 2,
-      "title": "p95 latency by call",
+      "title": "p95 latency by service",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -63,8 +63,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le, client, server) (rate(traces_service_graph_request_server_seconds_bucket[5m])))",
-          "legendFormat": "{{client}} to {{server}}"
+          "expr": "histogram_quantile(0.95, sum by (le, service) (rate(traces_spanmetrics_latency_bucket{span_kind=\"SPAN_KIND_SERVER\"}[5m])))",
+          "legendFormat": "{{service}}"
         }
       ],
       "fieldConfig": {
