@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import tpa.network.authservice.domain.exception.InvalidCredentialsException;
 import tpa.network.authservice.domain.exception.InvalidPasswordException;
 import tpa.network.authservice.domain.exception.InvalidTokenException;
+import tpa.network.authservice.domain.exception.ServiceUnavailableException;
 import tpa.network.authservice.domain.exception.UserAlreadyExistsException;
 import tpa.network.authservice.domain.exception.UserNotFoundException;
 
@@ -48,6 +49,13 @@ public class GlobalExceptionHandler {
         log.error("User already exists exception: {}", ex.getMessage());
         var response = new ErrorResponse(HttpStatus.CONFLICT.value(), ex.getMessage());
         return new ResponseEntity<>(response, HttpStatus.CONFLICT);
+    }
+
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleServiceUnavailable(ServiceUnavailableException ex) {
+        log.error("Service unavailable exception: {} ({})", ex.getMessage(), ex.getCause().getMessage());
+        var response = new ErrorResponse(HttpStatus.SERVICE_UNAVAILABLE.value(), ex.getMessage());
+        return new ResponseEntity<>(response, HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     @ExceptionHandler(Exception.class)
