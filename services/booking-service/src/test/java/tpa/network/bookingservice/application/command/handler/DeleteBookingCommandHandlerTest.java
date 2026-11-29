@@ -2,6 +2,7 @@ package tpa.network.bookingservice.application.command.handler;
 
 import org.junit.jupiter.api.Test;
 import tpa.network.bookingservice.domain.exception.BookingNotFoundException;
+import tpa.network.bookingservice.domain.exception.ServiceUnavailableException;
 import tpa.network.bookingservice.domain.model.booking.Booking;
 import tpa.network.bookingservice.domain.port.in.command.DeleteBookingCommand.DeleteBookingRequest;
 import tpa.network.bookingservice.domain.port.out.command.BookingCommandRepositoryPort;
@@ -32,6 +33,18 @@ class DeleteBookingCommandHandlerTest {
         assertThat(handler.execute(new DeleteBookingRequest("1", "alice"))).isEqualTo(booking.getId());
 
         verify(events).updateSeats("event", -3);
+    }
+
+    @Test
+    void keepsTheBookingWhenItsSeatsCannotBeReleased() {
+        var booking = Booking.create("alice", "event", 3);
+        when(bookings.deleteByIdAndUserId("1", "alice")).thenReturn(Optional.of(booking));
+        when(events.updateSeats("event", -3)).thenThrow(new ServiceUnavailableException("event-service", null));
+
+        assertThatThrownBy(() -> handler.execute(new DeleteBookingRequest("1", "alice")))
+                .isInstanceOf(ServiceUnavailableException.class);
+
+        verify(bookings).insert(booking);
     }
 
     @Test
