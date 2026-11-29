@@ -17,22 +17,17 @@ public class UpdateSeatsCommandHandler implements UpdateSeatsCommand {
         log.info("Executing UpdateSeatsCommand for eventId: {}, quantity: {}", 
                 request.eventId(), request.quantity());
         
-        try {
-            var result = commandRepository.decrementSeatsAvailable(request.eventId(), request.quantity());
-            
-            if (result.isPresent()) {
-                int newSeatsAvailable = result.get();
-                log.info("Successfully decremented seats for event {}. New seats available: {}", 
-                        request.eventId(), newSeatsAvailable);
-                return new UpdateSeatsResponse(true, newSeatsAvailable, null);
-            } else {
-                log.warn("Failed to decrement seats for event {}. Event not found or insufficient seats.", 
-                        request.eventId());
-                return new UpdateSeatsResponse(false, 0, "Event not found or insufficient seats available");
-            }
-        } catch (Exception e) {
-            log.error("Error updating seats for event {}: {}", request.eventId(), e.getMessage());
-            return new UpdateSeatsResponse(false, 0, e.getMessage());
+        var result = commandRepository.decrementSeatsAvailable(request.eventId(), request.quantity());
+        
+        if (result.isPresent()) {
+            int newSeatsAvailable = result.get();
+            log.info("Successfully decremented seats for event {}. New seats available: {}", 
+                    request.eventId(), newSeatsAvailable);
+            return new UpdateSeatsResponse(true, newSeatsAvailable, null);
+        } else {
+            log.warn("Failed to decrement seats for event {}. Event not found or insufficient seats.", 
+                    request.eventId());
+            return new UpdateSeatsResponse(false, 0, "Event not found or insufficient seats available");
         }
     }
 }
