@@ -36,14 +36,6 @@ Istio encrypts all traffic between the services with mutual TLS. Calls that aren
 
 The only outside address the services can call is the Gemini API, and only from web.
 
-## Logins
-
-`auth-service` gives out an access token that lasts an hour and a refresh token that lasts a day. The frontend swaps the refresh token for a new pair when the access token runs out.
-
-The booking service checks the access token on every request and takes the user from it. People can only see, make and cancel their own bookings, and a booking that belongs to someone else looks like it doesn't exist.
-
-The chat asks `auth-service` who the token belongs to, then passes it on to the booking service, which checks it again. Without a login the assistant can only look up events. It can't create or delete events for anyone.
-
 ## Rollouts
 
 Each service has a stable version and, during a rollout, a canary. Istio splits requests between them by weight, for traffic from outside and from other services.
@@ -75,3 +67,11 @@ The services and the browser send logs, metrics and traces to the collector gate
 | Application logs | Live ERROR and WARN lines |
 
 Grafana emails the team when a node's CPU or memory stays above 90% for five minutes, or when a service logs more than ten errors in a minute. Kiali shows the mesh and Hubble shows network flows.
+
+## Logins
+
+`auth-service` gives out an access token that lasts an hour and a refresh token that lasts a day. The frontend swaps the refresh token for a new pair when the access token runs out.
+
+The booking service checks the access token on every request and takes the user from it. People can only see, make and cancel their own bookings, and a booking that belongs to someone else looks like it doesn't exist.
+
+The chat asks `auth-service` who the token belongs to, then passes it on to the booking service, which checks it again. Without a login the assistant can only look up events. It can't create or delete events for anyone.
