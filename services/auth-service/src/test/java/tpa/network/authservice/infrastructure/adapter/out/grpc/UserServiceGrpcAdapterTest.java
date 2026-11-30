@@ -2,10 +2,13 @@ package tpa.network.authservice.infrastructure.adapter.out.grpc;
 
 import io.grpc.Status;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.test.util.ReflectionTestUtils;
+import tpa.network.authservice.domain.exception.InvalidUserDetailsException;
 import tpa.network.authservice.domain.exception.ServiceUnavailableException;
+import tpa.network.authservice.domain.exception.UserAlreadyExistsException;
 import tpa.network.userservice.UserCommandServiceGrpc.UserCommandServiceBlockingStub;
 import tpa.network.userservice.UserQueryServiceGrpc.UserQueryServiceBlockingStub;
 
@@ -47,5 +50,19 @@ class UserServiceGrpcAdapterTest {
         assertThatThrownBy(() -> adapter.getUserByEmail("alice@example.com")).isInstanceOf(ServiceUnavailableException.class);
         assertThatThrownBy(() -> adapter.getUserById("1")).isInstanceOf(ServiceUnavailableException.class);
         assertThatThrownBy(() -> adapter.createUser("alice", "alice@example.com", "hash")).isInstanceOf(ServiceUnavailableException.class);
+    }
+
+    @Test
+    void tellsWhyAUserCannotBeCreated() {
+        when(commands.createUser(any()))
+                .thenThrow(Status.INVALID_ARGUMENT.withDescription("Invalid email").asRuntimeException())
+                .thenThrow(Status.ALREADY_EXISTS.withDescription("Email taken").asRuntimeException());
+
+        assertThatThrownBy(() -> adapter.createUser("alice", "nope", "hash"))
+                .isInstanceOf(InvalidUserDetailsException.class)
+                .hasMessage("Invalid email");
+        assertThatThrownBy(() -> adapter.createUser("alice", "alice@example.com", "hash"))
+                .isInstanceOf(UserAlreadyExistsException.class)
+                .hasMessage("Email taken");
     }
 }
