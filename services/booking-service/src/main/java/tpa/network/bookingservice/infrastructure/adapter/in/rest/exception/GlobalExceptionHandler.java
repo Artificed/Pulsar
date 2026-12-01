@@ -13,6 +13,7 @@ import tpa.network.bookingservice.domain.exception.InsufficientSeatsException;
 import tpa.network.bookingservice.domain.exception.InvalidEventIdFormatException;
 import tpa.network.bookingservice.domain.exception.InvalidQuantityException;
 import tpa.network.bookingservice.domain.exception.InvalidUserIdFormatException;
+import tpa.network.bookingservice.domain.exception.ServiceUnavailableException;
 import tpa.network.bookingservice.domain.exception.UserNotFoundException;
 
 @Slf4j
@@ -53,6 +54,13 @@ public class GlobalExceptionHandler {
         log.error("Event already passed exception: {}", e.getMessage());
         var error = ErrorResponse.of(e.getMessage(), HttpStatus.BAD_REQUEST.value());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+    }
+
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleServiceUnavailableException(ServiceUnavailableException e) {
+        log.error("Service unavailable exception: {} ({})", e.getMessage(), e.getCause().getMessage());
+        var error = ErrorResponse.of(e.getMessage(), HttpStatus.SERVICE_UNAVAILABLE.value());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(error);
     }
 
     @ExceptionHandler(Exception.class)
