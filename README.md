@@ -31,6 +31,14 @@ A push to `main` tests the services that changed. A runner inside the network th
 | One worker | Its pods start on the other workers, and MongoDB keeps a majority in every replica set |
 | One Proxmox node | Its VMs restart on the remaining nodes |
 
+## Dashboards
+
+In both screenshots, the event service was stopped for 40 seconds, which is where the failed calls and errors come from.
+
+![Service dependencies dashboard](docs/images/grafana-services.png)
+
+![Application logs dashboard](docs/images/grafana-logs.png)
+
 ## Repo layout
 
 | Path | What's there |
@@ -74,6 +82,10 @@ scripts/render-charts.sh
 ## The app
 
 People browse planetarium events, book seats and ask a chat assistant about both. The services call each other over gRPC. The event and booking services are also MCP servers, so the assistant can look up events and make or cancel bookings for whoever is logged in.
+
+| Home | Chat |
+|---|---|
+| ![Home page](https://github.com/user-attachments/assets/0bda1612-95b6-4b95-9a83-e131f96b015b) | ![Chat assistant listing bookings](https://github.com/user-attachments/assets/79e620e9-e73b-4297-bedd-3caceb4ebf46) |
 
 You can run it without the platform using Docker with Compose.
 
