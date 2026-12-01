@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import tpa.network.bookingservice.domain.exception.BookingNotFoundException;
+import tpa.network.bookingservice.domain.exception.ServiceUnavailableException;
 import tpa.network.bookingservice.domain.model.shared.Id;
 import tpa.network.bookingservice.domain.port.in.command.DeleteBookingCommand;
 import tpa.network.bookingservice.domain.port.out.command.BookingCommandRepositoryPort;
@@ -28,10 +29,16 @@ public class DeleteBookingCommandHandler implements DeleteBookingCommand {
 
         var eventId = booking.getEventId().getValue();
         var quantity = booking.getQuantity().getValue();
-        var updateResult = eventServicePort.updateSeats(eventId, -quantity);
-        if (!updateResult.success()) {
-            log.error("Failed to release {} seats for event {}. Reason: {}",
-                    quantity, eventId, updateResult.errorMessage());
+        try {
+            var updateResult = eventServicePort.updateSeats(eventId, -quantity);
+            if (!updateResult.success()) {
+                log.error("Failed to release {} seats for event {}. Reason: {}",
+                        quantity, eventId, updateResult.errorMessage());
+            }
+        } catch (ServiceUnavailableException e) {
+            log.warn("Restoring booking {}, its seats can't be released: {}", booking.getId().getValue(), e.getMessage());
+            commandRepository.insert(booking);
+            throw e;
         }
 
         log.info("Successfully deleted booking with id: {}", booking.getId().getValue());
