@@ -41,9 +41,6 @@ public class ValidateTokenHandler implements ValidateTokenUseCase {
         } catch (InvalidTokenException e) {
             log.debug("Token validation failed: {}", e.getMessage());
             return new ValidateTokenResponse(false, Optional.empty());
-        } catch (Exception e) {
-            log.error("Unexpected error during token validation: {}", e.getMessage());
-            return new ValidateTokenResponse(false, Optional.empty());
         }
     }
 }
