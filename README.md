@@ -31,6 +31,14 @@ A push to `main` tests the services that changed. A runner inside the network th
 | One worker | Its pods start on the other workers, and MongoDB keeps a majority in every replica set |
 | One Proxmox node | Its VMs restart on the remaining nodes |
 
+## Dashboards
+
+These are from the app running on one machine with Docker Compose. In both, the event service was stopped for 40 seconds, which is where the failed calls and errors come from.
+
+![Service dependencies dashboard](docs/images/grafana-services.png)
+
+![Application logs dashboard](docs/images/grafana-logs.png)
+
 ## Repo layout
 
 | Path | What's there |
@@ -75,6 +83,10 @@ scripts/render-charts.sh
 
 People browse planetarium events, book seats and ask a chat assistant about both. The services call each other over gRPC. The event and booking services are also MCP servers, so the assistant can look up events and make or cancel bookings for whoever is logged in.
 
+| Home | Chat |
+|---|---|
+| ![Home page](https://github.com/user-attachments/assets/0bda1612-95b6-4b95-9a83-e131f96b015b) | ![Chat assistant listing bookings](https://github.com/user-attachments/assets/79e620e9-e73b-4297-bedd-3caceb4ebf46) |
+
 You can run it without the platform using Docker with Compose.
 
 ```bash
@@ -90,6 +102,6 @@ MongoDB doesn't start on Linux kernels 6.19 to 7.0.13. If the `mongodb` containe
 
 ## What has been tested
 
-The Ansible roles for the servers, certificates, load balancers, registry and Kubernetes nodes were run on Ubuntu 24.04 containers, including a second run with no changes and a failover between the load balancers. Terraform passes its tests against a mocked Proxmox, the manifests and charts render, and the sharding script was run on a small sharded MongoDB. The app was tested end to end in a browser with Docker Compose, with a stand-in for Gemini.
+The Ansible roles for the servers, certificates, load balancers, registry and Kubernetes nodes were run on Ubuntu 24.04 containers, including a second run with no changes and a failover between the load balancers. Terraform passes its tests against a mocked Proxmox, the manifests and charts render, and the sharding script was run on a small sharded MongoDB. The app was tested end to end in a browser with Docker Compose, with a stand-in for Gemini, and the service and log dashboards were checked while one service was down.
 
 Creating the cluster, installing the platform on it, registering the runner and the router scripts haven't been run on real hardware yet.
