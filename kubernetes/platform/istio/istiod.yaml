@@ -12,6 +12,9 @@ meshConfig:
   accessLogFile: /dev/stdout
   accessLogEncoding: JSON
   enableTracing: true
+  defaultHttpRetryPolicy:
+    attempts: 2
+    retryOn: connect-failure,refused-stream
   outboundTrafficPolicy:
     mode: REGISTRY_ONLY
   extensionProviders:
