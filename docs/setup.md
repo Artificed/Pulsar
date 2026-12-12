@@ -4,8 +4,9 @@ This goes from empty machines to a running app. Addresses are in the [IP plan](i
 
 You need:
 
-- A MikroTik router with Wi-Fi on RouterOS 7, already connected to the internet on `ether1`
-- Four machines with Proxmox VE 9, each with at least 32 GB of memory and a spare disk
+- A MikroTik router with five Ethernet ports, RouterOS 7.25 or newer and the `wireless` package, which names the Wi-Fi interface `wlan1`. It has to be connected to the internet on `ether1`.
+- A switch on `ether2` of the router, for the Proxmox machines and the storage server
+- Four machines with Proxmox VE 9, each with an Intel Haswell, AMD Zen or newer CPU, at least 32 GB of memory and a spare disk
 - An S3 bucket with versioning turned on, for the Terraform state
 - A storage server that all four Proxmox nodes can reach, for backups
 - Terraform and Ansible on your own machine
@@ -19,11 +20,10 @@ cd infrastructure/mikrotik
 cp secrets.example.rsc secrets.rsc
 ```
 
-Connect your machine to `ether4`, upload the scripts and run them. The router needs a blank configuration on every port except `ether1`, which the scripts leave alone.
+The router needs a blank configuration on every port except `ether1`, which the scripts leave alone. Connect your machine to `ether4` and open WinBox. The port has no address yet, so pick the router by its MAC address under Neighbors. Drag the `.rsc` files into Files, open a terminal and run the import.
 
-```bash
-scp *.rsc admin@<router address>:/
-ssh admin@<router address> '/import file-name=install.rsc'
+```
+/import file-name=install.rsc
 ```
 
 The router now gives your machine an address on the employee network, and it only accepts logins from there. `secrets.rsc` is deleted from the router when the import finishes, so delete your local copy too or keep it somewhere safe.
@@ -40,17 +40,19 @@ pvecm create Pulsar-DC
 pvecm add 192.168.100.11
 ```
 
-VM disks have to be on storage that every node can reach, or failover won't work. This sets up Ceph on the spare disks. Run the first block on `pve1`, the second on every node and the third on `pve1` again.
+VM disks have to be on storage that every node can reach, or failover won't work. This sets up Ceph on the spare disks. Run the first block on `pve1`, the second on the other three nodes and the third on `pve1` again.
 
 ```bash
 pveceph install --repository no-subscription
 pveceph init --network 192.168.100.0/24
 pveceph mon create
+pveceph osd create /dev/sdb
 ```
 
 ```bash
 pveceph install --repository no-subscription
 pveceph mon create
+pveceph mgr create
 pveceph osd create /dev/sdb
 ```
 
