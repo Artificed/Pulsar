@@ -10,7 +10,7 @@ set enabled=yes
 add address=pool.ntp.org
 
 /tool e-mail
-set server=smtp.gmail.com port=465 tls=yes from=$smtpUser user=$smtpUser password=$smtpPassword
+set server=smtp.gmail.com port=465 tls=yes certificate-verification=yes from=$smtpUser user=$smtpUser password=$smtpPassword
 
 /ppp secret
 add name=router-backup password=$backupPassword disabled=yes
