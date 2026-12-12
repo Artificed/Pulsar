@@ -6,5 +6,6 @@ persistence:
 defaultSettings:
   defaultReplicaCount: 3
   replicaAutoBalance: best-effort
+  nodeDrainPolicy: allow-if-replica-is-stopped
   nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod
   storageOverProvisioningPercentage: 100
