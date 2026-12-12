@@ -1,0 +1,58 @@
+mode: daemonset
+
+image:
+  repository: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-k8s
+
+presets:
+  logsCollection:
+    enabled: true
+  kubeletMetrics:
+    enabled: true
+  kubernetesAttributes:
+    enabled: true
+
+tolerations:
+  - operator: Exists
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 384Mi
+
+ports:
+  jaeger-compact: &disabled
+    enabled: false
+  jaeger-thrift: *disabled
+  jaeger-grpc: *disabled
+  zipkin: *disabled
+
+config:
+  receivers:
+    jaeger: null
+    zipkin: null
+    prometheus: null
+    file_log:
+      exclude:
+        - /var/log/pods/observability_*/*/*.log
+        - /var/log/pods/pulsar_*-service-*/app/*.log
+    kubelet_stats:
+      insecure_skip_verify: false
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+  exporters:
+    otlp_http/prometheus:
+      endpoint: http://kube-prometheus-stack-prometheus.observability.svc.cluster.local:9090/api/v1/otlp
+    otlp_http/loki:
+      endpoint: http://loki.observability.svc.cluster.local:3100/otlp
+  service:
+    pipelines:
+      traces: null
+      metrics:
+        receivers:
+          - kubelet_stats
+        exporters:
+          - otlp_http/prometheus
+      logs:
+        exporters:
+          - otlp_http/loki

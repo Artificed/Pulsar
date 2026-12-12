@@ -5,5 +5,5 @@ import tpa.network.bookingservice.domain.readmodel.BookingReadModel;
 import java.util.Optional;
 
 public interface GetBookingByIdQuery {
-    Optional<BookingReadModel> execute(String id);
+    Optional<BookingReadModel> execute(String id, String userId);
 }

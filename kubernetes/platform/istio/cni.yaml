@@ -1,0 +1,6 @@
+cni:
+  cniBinDir: /opt/cni/bin
+  cniConfDir: /etc/cni/net.d
+
+global:
+  hub: docker.io/istio

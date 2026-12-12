@@ -1,0 +1,18 @@
+ansible_user: pulsar
+timezone: Asia/Jakarta
+
+cluster_vip: 192.168.100.20
+ingress_address: 192.168.100.200
+pod_cidr: 10.244.0.0/16
+service_cidr: 10.96.0.0/12
+
+containerd_version: 2.4.3
+kubernetes_version: 1.36.8
+
+internal_ca_directory: /etc/pulsar/pki
+internal_ca_certificate: /usr/local/share/ca-certificates/pulsar-ca.crt
+
+registry_host: registry.pulsar.local
+registry_username: pulsar
+
+github_repository: Artificed/Pulsar

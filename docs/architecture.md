@@ -1,0 +1,77 @@
+# Architecture
+
+![Architecture](images/architecture.png)
+
+## Network
+
+The MikroTik router keeps servers, employees, guests and Wi-Fi on separate networks. Employees can reach the servers, while guests and Wi-Fi can only reach the app and Grafana through the load balancers. From the internet, only ports 80 and 443 are forwarded.
+
+SSH and WinBox are only open to the employee network, and a device that makes more than five login attempts in a minute is blocked for an hour. The router's web pages aren't counted, because loading one page opens several connections.
+
+## Virtual machines
+
+Four Proxmox nodes form the `Pulsar-DC` cluster. VMs with the same role start on different nodes, and failover keeps them apart when a node goes down. Every VM is backed up at midnight, and the last three backups are kept.
+
+## Load balancing
+
+`lb1` and `lb2` run HAProxy and share 192.168.100.20 through Keepalived. Port 6443 goes to the control planes that pass a readiness check, and ports 80 and 443 go to the Istio ingress gateway, which gets its address from MetalLB.
+
+## Kubernetes
+
+The cluster has three control planes and three workers on containerd. Cilium handles pod networking and replaces kube-proxy. Secrets are encrypted in etcd, and the API server keeps an audit log.
+
+Longhorn has two storage classes. `longhorn` keeps three copies of a volume and is used by the monitoring stack. `longhorn-local` keeps one copy on the same node as the pod and is used by MongoDB, which already replicates its own data.
+
+## Service mesh
+
+Istio encrypts all traffic between the services with mutual TLS. Calls that aren't in this table are refused, both by Istio and by network policies.
+
+| Service | Accepts |
+|---|---|
+| web | Ingress gateway |
+| auth-service | `POST /auth/*` from the ingress gateway, `POST /auth/validate` from web |
+| event-service | `GET /events` from the ingress gateway, MCP from web, gRPC from booking-service |
+| booking-service | `/bookings` from the ingress gateway, MCP from web |
+| user-service | gRPC from auth-service and booking-service |
+
+The only outside address the services can call is the Gemini API, and only from web.
+
+## Rollouts
+
+Each service has a stable version and, during a rollout, a canary. Istio splits requests between them by weight, for traffic from outside and from other services.
+
+- A rolling update replaces the pods of the stable version.
+- A canary gets 10%, 25% and then 50% of requests, and the stable version is updated if the canary stays healthy.
+- A blue-green rollout sends all requests to the new version at once, then updates the stable version behind it.
+
+When more than 1% of the canary's requests fail, all traffic goes back to the stable version and the canary is removed.
+
+## Data
+
+MongoDB runs on the Percona operator with two shards and a config server, each a replica set of three, behind two mongos routers. Members of a replica set run on different workers.
+
+| Collection | Shard key |
+|---|---|
+| `pulsar_user_db.users` | `_id`, hashed |
+| `pulsar_event_db.events` | `_id`, hashed |
+| `pulsar_booking_db.bookings` | `userId`, hashed |
+
+## Monitoring
+
+The services and the browser send logs, metrics and traces to the collector gateway, and a collector on every node adds container logs and kubelet metrics. Metrics go to Prometheus, logs to Loki and traces to Tempo.
+
+| Dashboard | Shows |
+|---|---|
+| Infrastructure | CPU, memory, disk and network of each node |
+| Service dependencies | Calls between services with their latency and failures |
+| Application logs | Live ERROR and WARN lines |
+
+Grafana emails the team when a node's CPU or memory stays above 90% for five minutes, or when a service logs more than ten errors in a minute. Kiali shows the mesh and Hubble shows network flows.
+
+## Logins
+
+`auth-service` gives out an access token that lasts an hour and a refresh token that lasts a day. The frontend swaps the refresh token for a new pair when the access token runs out.
+
+The booking service checks the access token on every request and takes the user from it. People can only see, make and cancel their own bookings, and a booking that belongs to someone else looks like it doesn't exist.
+
+The chat asks `auth-service` who the token belongs to, then passes it on to the booking service, which checks it again. Without a login the assistant can only look up events. It can't create or delete events for anyone.

@@ -1,0 +1,15 @@
+- name: Read the certificate
+  ansible.builtin.slurp:
+    src: "{{ internal_ca_directory }}/ca.crt"
+  delegate_to: "{{ groups['control_planes'][0] }}"
+  run_once: true
+  register: certificate_authority_certificate
+
+- name: Copy the certificate
+  ansible.builtin.copy:
+    content: "{{ certificate_authority_certificate.content | b64decode }}"
+    dest: "{{ internal_ca_certificate }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Update the trust store

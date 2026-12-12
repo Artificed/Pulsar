@@ -1,0 +1,115 @@
+cluster_releases:
+  - name: prometheus-operator-crds
+    namespace: observability
+    chart: prometheus-operator-crds
+    repo: https://prometheus-community.github.io/helm-charts
+    version: 34.0.0
+  - name: cilium
+    namespace: kube-system
+    chart: cilium
+    repo: https://helm.cilium.io
+    version: 1.20.5
+    values: cilium/values.yaml
+  - name: kubelet-csr-approver
+    namespace: kube-system
+    chart: kubelet-csr-approver
+    repo: https://postfinance.github.io/kubelet-csr-approver
+    version: 1.2.16
+    values: kubelet-csr-approver/values.yaml
+  - name: metrics-server
+    namespace: kube-system
+    chart: metrics-server
+    repo: https://kubernetes-sigs.github.io/metrics-server/
+    version: 3.14.0
+    values: metrics-server/values.yaml
+  - name: metallb
+    namespace: metallb-system
+    chart: metallb
+    repo: https://metallb.github.io/metallb
+    version: 0.16.2
+    values: metallb/values.yaml
+  - name: longhorn
+    namespace: longhorn-system
+    chart: longhorn
+    repo: https://charts.longhorn.io
+    version: 1.13.1
+    values: longhorn/values.yaml
+  - name: cert-manager
+    namespace: cert-manager
+    chart: cert-manager
+    repo: https://charts.jetstack.io
+    version: v1.21.3
+    values: cert-manager/values.yaml
+  - name: istio-base
+    namespace: istio-system
+    chart: base
+    repo: https://blob.istio.io/istio-release/charts
+    version: 1.30.9
+  - name: istiod
+    namespace: istio-system
+    chart: istiod
+    repo: https://blob.istio.io/istio-release/charts
+    version: 1.30.9
+    values: istio/istiod.yaml
+  - name: istio-cni
+    namespace: istio-system
+    chart: cni
+    repo: https://blob.istio.io/istio-release/charts
+    version: 1.30.9
+    values: istio/cni.yaml
+
+service_releases:
+  - name: istio-ingressgateway
+    namespace: istio-ingress
+    chart: gateway
+    repo: https://blob.istio.io/istio-release/charts
+    version: 1.30.9
+    values: istio/gateway.yaml
+  - name: kube-prometheus-stack
+    namespace: observability
+    chart: kube-prometheus-stack
+    repo: https://prometheus-community.github.io/helm-charts
+    version: 96.3.0
+    values: ../observability/kube-prometheus-stack.yaml
+  - name: loki
+    namespace: observability
+    chart: loki
+    repo: https://grafana-community.github.io/helm-charts
+    version: 22.1.1
+    values: ../observability/loki.yaml
+  - name: tempo
+    namespace: observability
+    chart: tempo
+    repo: https://grafana-community.github.io/helm-charts
+    version: 3.2.2
+    values: ../observability/tempo.yaml
+  - name: otel-agent
+    namespace: observability
+    chart: opentelemetry-collector
+    repo: https://open-telemetry.github.io/opentelemetry-helm-charts
+    version: 0.185.0
+    values: ../observability/otel-agent.yaml
+  - name: otel-gateway
+    namespace: observability
+    chart: opentelemetry-collector
+    repo: https://open-telemetry.github.io/opentelemetry-helm-charts
+    version: 0.185.0
+    values: ../observability/otel-gateway.yaml
+  - name: kiali
+    namespace: istio-system
+    chart: kiali-server
+    repo: https://kiali.org/helm-charts
+    version: 2.36.1
+    values: kiali/values.yaml
+  - name: psmdb-operator
+    namespace: mongodb
+    chart: psmdb-operator
+    repo: https://percona.github.io/percona-helm-charts/
+    version: 1.24.0
+    values: ../mongodb/operator.yaml
+  - name: pulsar
+    namespace: mongodb
+    chart: psmdb-db
+    repo: https://percona.github.io/percona-helm-charts/
+    version: 1.24.0
+    values: ../mongodb/cluster.yaml

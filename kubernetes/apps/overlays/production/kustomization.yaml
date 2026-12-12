@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+images:
+  - name: auth-service
+    newName: registry.pulsar.local/pulsar/auth-service
+    newTag: set-by-pipeline
+  - name: booking-service
+    newName: registry.pulsar.local/pulsar/booking-service
+    newTag: set-by-pipeline
+  - name: event-service
+    newName: registry.pulsar.local/pulsar/event-service
+    newTag: set-by-pipeline
+  - name: user-service
+    newName: registry.pulsar.local/pulsar/user-service
+    newTag: set-by-pipeline
+  - name: web
+    newName: registry.pulsar.local/pulsar/web
+    newTag: set-by-pipeline

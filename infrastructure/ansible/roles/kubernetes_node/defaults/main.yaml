@@ -1,0 +1,8 @@
+kubernetes_node_modules:
+  - br_netfilter
+  - iscsi_tcp
+  - overlay
+kubernetes_node_sysctls:
+  fs.inotify.max_user_instances: 8192
+  fs.inotify.max_user_watches: 524288
+  net.ipv4.ip_forward: 1

@@ -1,0 +1,37 @@
+- name: Create the certificate directory
+  ansible.builtin.file:
+    path: "{{ internal_ca_directory }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Create the private key
+  community.crypto.openssl_privatekey:
+    path: "{{ internal_ca_directory }}/ca.key"
+    type: ECC
+    curve: secp384r1
+    mode: "0600"
+
+- name: Create the signing request
+  community.crypto.openssl_csr_pipe:
+    privatekey_path: "{{ internal_ca_directory }}/ca.key"
+    common_name: Pulsar Internal CA
+    basic_constraints:
+      - CA:TRUE
+    basic_constraints_critical: true
+    key_usage:
+      - cRLSign
+      - keyCertSign
+    key_usage_critical: true
+  changed_when: false
+  register: certificate_authority_request
+
+- name: Create the certificate
+  community.crypto.x509_certificate:
+    path: "{{ internal_ca_directory }}/ca.crt"
+    csr_content: "{{ certificate_authority_request.csr }}"
+    privatekey_path: "{{ internal_ca_directory }}/ca.key"
+    provider: selfsigned
+    selfsigned_not_after: +3650d
+    mode: "0644"

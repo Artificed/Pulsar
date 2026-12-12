@@ -1,0 +1,26 @@
+plugins {
+    id 'java'
+    id 'io.spring.dependency-management'
+}
+
+def libs = extensions.getByType(VersionCatalogsExtension).named('libs')
+
+group = 'tpa.network'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+dependencyManagement {
+    imports {
+        mavenBom org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES
+        mavenBom libs.findLibrary('spring-grpc-bom').get().get().toString()
+    }
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}

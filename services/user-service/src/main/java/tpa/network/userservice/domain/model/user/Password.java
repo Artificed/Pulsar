@@ -3,28 +3,19 @@ package tpa.network.userservice.domain.model.user;
 import lombok.Value;
 import tpa.network.userservice.domain.exception.InvalidPasswordFormatException;
 
+import java.util.regex.Pattern;
+
 @Value
 public class Password {
+
+    private static final Pattern BCRYPT_HASH = Pattern.compile("^\\$2[aby]\\$\\d{2}\\$[./A-Za-z\\d]{53}$");
+
     String value;
 
     public static Password fromString(String value) {
-        validate(value);
+        if (value == null || !BCRYPT_HASH.matcher(value).matches()) {
+            throw new InvalidPasswordFormatException("Password must be stored as a bcrypt hash");
+        }
         return new Password(value);
-    }
-
-    private static void validate(String value) {
-        if (value == null || value.isEmpty()) {
-            throw new InvalidPasswordFormatException("Password cannot be null or empty!");
-        }
-
-        String passwordRegex =
-                "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&#^()\\[\\]{}<>])[A-Za-z\\d@$!%*?&#^()\\[\\]{}<>]{8,}$";
-
-        if (!value.matches(passwordRegex)) {
-            throw new InvalidPasswordFormatException(
-                "Password must be at least 8 characters long, contain uppercase and lowercase letters, " +
-                "a number, and a special character!"
-            );
-        }
     }
 }

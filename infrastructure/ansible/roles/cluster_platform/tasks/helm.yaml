@@ -1,0 +1,29 @@
+- name: Create the Helm directory
+  ansible.builtin.file:
+    path: "/opt/helm/{{ cluster_platform_helm_version }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download Helm
+  ansible.builtin.get_url:
+    url: "https://get.helm.sh/helm-v{{ cluster_platform_helm_version }}-linux-amd64.tar.gz"
+    dest: "/opt/helm/{{ cluster_platform_helm_version }}/helm.tar.gz"
+    checksum: "{{ cluster_platform_helm_checksum }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Unpack Helm
+  ansible.builtin.unarchive:
+    src: "/opt/helm/{{ cluster_platform_helm_version }}/helm.tar.gz"
+    dest: "/opt/helm/{{ cluster_platform_helm_version }}"
+    remote_src: true
+    creates: "/opt/helm/{{ cluster_platform_helm_version }}/linux-amd64/helm"
+
+- name: Link Helm
+  ansible.builtin.file:
+    src: "/opt/helm/{{ cluster_platform_helm_version }}/linux-amd64/helm"
+    dest: /usr/local/bin/helm
+    state: link

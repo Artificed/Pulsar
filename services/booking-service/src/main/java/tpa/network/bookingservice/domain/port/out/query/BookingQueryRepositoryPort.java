@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Optional;
 
 public interface BookingQueryRepositoryPort {
-    List<BookingReadModel> findAll();
-    Optional<BookingReadModel> findById(String id);
+    Optional<BookingReadModel> findByIdAndUserId(String id, String userId);
     List<BookingReadModel> findByUserId(String userId);
 }

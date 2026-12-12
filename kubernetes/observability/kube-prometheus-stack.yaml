@@ -1,0 +1,131 @@
+crds:
+  enabled: false
+
+alertmanager:
+  enabled: false
+
+kubeProxy:
+  enabled: false
+
+kubeControllerManager:
+  enabled: false
+
+kubeScheduler:
+  enabled: false
+
+kubeEtcd:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    enableOTLPReceiver: true
+    enableRemoteWriteReceiver: true
+    enableFeatures:
+      - exemplar-storage
+    otlp:
+      keepIdentifyingResourceAttributes: true
+      promoteResourceAttributes:
+        - service.name
+        - service.namespace
+        - service.instance.id
+        - k8s.namespace.name
+        - k8s.pod.name
+        - k8s.node.name
+    retention: 15d
+    retentionSize: 18GB
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 200m
+        memory: 1Gi
+      limits:
+        memory: 2Gi
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: longhorn
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 20Gi
+
+grafana:
+  defaultDashboardsTimezone: Asia/Jakarta
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  envFromSecrets:
+    - name: grafana-smtp
+  persistence:
+    enabled: true
+    storageClassName: longhorn
+    size: 2Gi
+  deploymentStrategy:
+    type: Recreate
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  grafana.ini:
+    server:
+      root_url: https://grafana.pulsar.local
+    auth.anonymous:
+      enabled: false
+    analytics:
+      reporting_enabled: false
+      check_for_updates: false
+    smtp:
+      enabled: true
+      from_name: Pulsar Alerts
+  sidecar:
+    dashboards:
+      enabled: true
+      searchNamespace: observability
+    alerts:
+      enabled: true
+      searchNamespace: observability
+      label: grafana_alert
+    datasources:
+      enabled: true
+      defaultDatasourceEnabled: true
+      uid: prometheus
+      exemplarTraceIdDestinations:
+        datasourceUid: tempo
+        traceIdLabelName: trace_id
+  additionalDataSources:
+    - name: Loki
+      uid: loki
+      type: loki
+      access: proxy
+      url: http://loki.observability.svc.cluster.local:3100
+      jsonData:
+        derivedFields:
+          - name: Trace
+            matcherType: label
+            matcherRegex: trace_id
+            datasourceUid: tempo
+            url: $${__value.raw}
+    - name: Tempo
+      uid: tempo
+      type: tempo
+      access: proxy
+      url: http://tempo.observability.svc.cluster.local:3200
+      jsonData:
+        nodeGraph:
+          enabled: true
+        serviceMap:
+          datasourceUid: prometheus
+        tracesToLogsV2:
+          datasourceUid: loki
+          spanStartTimeShift: -5m
+          spanEndTimeShift: 5m
+          filterByTraceID: true
+          tags:
+            - key: service.name
+              value: service_name

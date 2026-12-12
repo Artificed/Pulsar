@@ -1,0 +1,102 @@
+- name: Install the password hashing libraries
+  ansible.builtin.apt:
+    name:
+      - python3-bcrypt
+      - python3-passlib
+
+- name: Create the registry directories
+  ansible.builtin.file:
+    path: "{{ registry_directory }}/{{ item }}"
+    state: directory
+    owner: "{{ registry_uid }}"
+    group: "{{ registry_uid }}"
+    mode: "0700"
+  loop:
+    - auth
+    - certificates
+    - data
+
+- name: Create the registry key
+  community.crypto.openssl_privatekey:
+    path: "{{ registry_directory }}/certificates/registry.key"
+    type: ECC
+    curve: secp256r1
+    owner: "{{ registry_uid }}"
+    group: "{{ registry_uid }}"
+    mode: "0400"
+  notify: Restart the registry
+
+- name: Create the signing request
+  community.crypto.openssl_csr_pipe:
+    privatekey_path: "{{ registry_directory }}/certificates/registry.key"
+    common_name: "{{ registry_host }}"
+    subject_alt_name:
+      - "DNS:{{ registry_host }}"
+    extended_key_usage:
+      - serverAuth
+  changed_when: false
+  register: registry_request
+
+- name: Sign the registry certificate
+  community.crypto.x509_certificate:
+    path: "{{ internal_ca_directory }}/registry.crt"
+    csr_content: "{{ registry_request.csr }}"
+    provider: ownca
+    ownca_path: "{{ internal_ca_directory }}/ca.crt"
+    ownca_privatekey_path: "{{ internal_ca_directory }}/ca.key"
+    ownca_not_after: +825d
+    mode: "0644"
+  delegate_to: "{{ groups['control_planes'][0] }}"
+
+- name: Read the registry certificate
+  ansible.builtin.slurp:
+    src: "{{ internal_ca_directory }}/registry.crt"
+  delegate_to: "{{ groups['control_planes'][0] }}"
+  register: registry_certificate
+
+- name: Copy the registry certificate
+  ansible.builtin.copy:
+    content: "{{ registry_certificate.content | b64decode }}"
+    dest: "{{ registry_directory }}/certificates/registry.crt"
+    owner: "{{ registry_uid }}"
+    group: "{{ registry_uid }}"
+    mode: "0444"
+  notify: Restart the registry
+
+- name: Create the registry login
+  community.general.htpasswd:
+    path: "{{ registry_directory }}/auth/htpasswd"
+    name: "{{ registry_username }}"
+    password: "{{ vault_registry_password }}"
+    hash_scheme: bcrypt
+    owner: "{{ registry_uid }}"
+    group: "{{ registry_uid }}"
+    mode: "0400"
+  no_log: true
+  notify: Restart the registry
+
+- name: Run the registry
+  community.docker.docker_container:
+    name: registry
+    image: "{{ registry_image }}"
+    restart_policy: unless-stopped
+    user: "{{ registry_uid }}:{{ registry_uid }}"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opts:
+      - no-new-privileges
+    published_ports:
+      - 443:5000
+    env:
+      OTEL_TRACES_EXPORTER: none
+      REGISTRY_AUTH: htpasswd
+      REGISTRY_AUTH_HTPASSWD_PATH: /auth/htpasswd
+      REGISTRY_AUTH_HTPASSWD_REALM: Pulsar
+      REGISTRY_HTTP_TLS_CERTIFICATE: /certificates/registry.crt
+      REGISTRY_HTTP_TLS_KEY: /certificates/registry.key
+      REGISTRY_STORAGE_DELETE_ENABLED: "true"
+    volumes:
+      - "{{ registry_directory }}/auth:/auth:ro"
+      - "{{ registry_directory }}/certificates:/certificates:ro"
+      - "{{ registry_directory }}/data:/var/lib/registry"

@@ -1,0 +1,36 @@
+all:
+  children:
+    load_balancers:
+      hosts:
+        lb1:
+          ansible_host: 192.168.100.21
+          load_balancer_priority: 150
+        lb2:
+          ansible_host: 192.168.100.22
+          load_balancer_priority: 100
+    kubernetes:
+      children:
+        control_planes:
+          hosts:
+            cp1:
+              ansible_host: 192.168.100.31
+            cp2:
+              ansible_host: 192.168.100.32
+            cp3:
+              ansible_host: 192.168.100.33
+        workers:
+          hosts:
+            worker1:
+              ansible_host: 192.168.100.41
+            worker2:
+              ansible_host: 192.168.100.42
+            worker3:
+              ansible_host: 192.168.100.43
+    registries:
+      hosts:
+        registry:
+          ansible_host: 192.168.100.51
+    runners:
+      hosts:
+        runner:
+          ansible_host: 192.168.100.52
