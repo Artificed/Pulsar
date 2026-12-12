@@ -42,4 +42,4 @@
 | grafana.pulsar.local | 192.168.100.20 |
 | registry.pulsar.local | 192.168.100.51 |
 
-The router answers these names and forwards everything else to 10.22.64.21 and 10.22.64.22.
+The router answers these names and forwards everything else to 1.1.1.1 and 9.9.9.9.
