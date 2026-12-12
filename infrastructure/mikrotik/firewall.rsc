@@ -36,8 +36,8 @@ set ssh address=192.168.10.0/24
 set winbox address=192.168.10.0/24
 set www address=192.168.10.0/24
 /ip neighbor discovery-settings
-set discover-interface-list=LAN
+set discover-interface-list=MANAGEMENT
 /tool mac-server
 set allowed-interface-list=none
 /tool mac-server mac-winbox
-set allowed-interface-list=LAN
+set allowed-interface-list=MANAGEMENT
