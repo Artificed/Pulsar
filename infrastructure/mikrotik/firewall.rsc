@@ -41,3 +41,7 @@ set discover-interface-list=MANAGEMENT
 set allowed-interface-list=none
 /tool mac-server mac-winbox
 set allowed-interface-list=MANAGEMENT
+/tool bandwidth-server
+set enabled=no
+/ipv6 settings
+set disable-ipv6=yes
