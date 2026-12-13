@@ -95,6 +95,8 @@ grafana:
       enabled: true
       defaultDatasourceEnabled: true
       uid: prometheus
+      alertmanager:
+        enabled: false
       exemplarTraceIdDestinations:
         datasourceUid: tempo
         traceIdLabelName: trace_id
