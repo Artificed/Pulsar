@@ -6,6 +6,7 @@ image:
 presets:
   logsCollection:
     enabled: true
+    storeCheckpoints: true
   kubeletMetrics:
     enabled: true
   kubernetesAttributes:
