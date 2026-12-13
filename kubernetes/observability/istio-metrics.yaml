@@ -9,7 +9,7 @@ spec:
       - pulsar
   selector:
     matchExpressions:
-      - key: security.istio.io/tlsMode
+      - key: service.istio.io/canonical-name
         operator: Exists
   podMetricsEndpoints:
     - path: /stats/prometheus
