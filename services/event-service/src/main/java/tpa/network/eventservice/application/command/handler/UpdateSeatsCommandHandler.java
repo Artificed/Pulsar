@@ -14,18 +14,18 @@ public class UpdateSeatsCommandHandler implements UpdateSeatsCommand {
 
     @Override
     public UpdateSeatsResponse execute(UpdateSeatsRequest request) {
-        log.info("Executing UpdateSeatsCommand for eventId: {}, quantity: {}", 
-                request.eventId(), request.quantity());
-        
-        var result = commandRepository.decrementSeatsAvailable(request.eventId(), request.quantity());
+        log.info("Executing UpdateSeatsCommand for eventId: {}, bookingId: {}, quantity: {}",
+                request.eventId(), request.bookingId(), request.quantity());
+
+        var result = commandRepository.updateSeats(request.eventId(), request.bookingId(), request.quantity());
         
         if (result.isPresent()) {
             int newSeatsAvailable = result.get();
-            log.info("Successfully decremented seats for event {}. New seats available: {}", 
+            log.info("Successfully updated seats for event {}. New seats available: {}",
                     request.eventId(), newSeatsAvailable);
             return new UpdateSeatsResponse(true, newSeatsAvailable, null);
         } else {
-            log.warn("Failed to decrement seats for event {}. Event not found or insufficient seats.", 
+            log.warn("Failed to update seats for event {}. Event not found or insufficient seats.",
                     request.eventId());
             return new UpdateSeatsResponse(false, 0, "Event not found or insufficient seats available");
         }

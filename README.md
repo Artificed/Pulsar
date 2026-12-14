@@ -68,7 +68,7 @@ The [setup guide](docs/setup.md) has every command. There's also an [architectur
 
 ## Run the checks
 
-The pipeline runs these too. They need Terraform, Ansible, kubectl, Helm, jq, yq, Java 25 and Node.js 24.
+The pipeline runs these too. They need Docker, Terraform, Ansible, kubectl, Helm, jq, yq, Java 25 and Node.js 24.
 
 ```bash
 (cd infrastructure/terraform/environments/production && terraform init -backend=false && terraform test)
