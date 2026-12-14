@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $GITHUB_REPOSITORY != "{{ github_repository }}" || $GITHUB_REF != refs/heads/main || ! $GITHUB_EVENT_NAME =~ ^(push|workflow_dispatch)$ ]]; then
+  echo "This runner only takes deployments from the main branch of {{ github_repository }}." >&2
+  exit 1
+fi
