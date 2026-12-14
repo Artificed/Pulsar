@@ -30,7 +30,7 @@ public class DeleteBookingCommandHandler implements DeleteBookingCommand {
         var eventId = booking.getEventId().getValue();
         var quantity = booking.getQuantity().getValue();
         try {
-            var updateResult = eventServicePort.updateSeats(eventId, -quantity);
+            var updateResult = eventServicePort.updateSeats(eventId, booking.getId().getValue(), -quantity);
             if (!updateResult.success()) {
                 log.error("Failed to release {} seats for event {}. Reason: {}",
                         quantity, eventId, updateResult.errorMessage());

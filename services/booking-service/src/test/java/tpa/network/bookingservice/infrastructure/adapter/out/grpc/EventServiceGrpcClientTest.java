@@ -42,6 +42,6 @@ class EventServiceGrpcClientTest {
         when(commands.updateSeats(any())).thenThrow(code.toStatus().asRuntimeException());
 
         assertThatThrownBy(() -> client.getEventById("event")).isInstanceOf(ServiceUnavailableException.class);
-        assertThatThrownBy(() -> client.updateSeats("event", 1)).isInstanceOf(ServiceUnavailableException.class);
+        assertThatThrownBy(() -> client.updateSeats("event", "booking", 1)).isInstanceOf(ServiceUnavailableException.class);
     }
 }
