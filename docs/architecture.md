@@ -4,7 +4,7 @@
 
 ## Network
 
-The MikroTik router keeps servers, employees, guests and Wi-Fi on separate networks. Employees can reach the servers, while guests and Wi-Fi can only reach the app and Grafana through the load balancers. From the internet, only ports 80 and 443 are forwarded.
+The MikroTik router keeps servers, employees, guests and Wi-Fi on separate networks. Employees can reach the servers, while guests and Wi-Fi can only reach the app through the load balancers. From the internet, only ports 80 and 443 are forwarded, and the gateway refuses Grafana to everyone except employees and servers.
 
 SSH and WinBox are only open to the employee network, and a device that makes more than five login attempts in a minute is blocked for an hour. The router's web pages aren't counted, because loading one page opens several connections.
 
@@ -36,6 +36,8 @@ Istio encrypts all traffic between the services with mutual TLS. Calls that aren
 
 The only outside address the services can call is the Gemini API, and only from web.
 
+Each gateway pod takes up to 10 logins or registrations, 20 chat messages and 120 batches of browser telemetry a minute from one address. Anything above that gets a 429.
+
 ## Rollouts
 
 Each service has a stable version and, during a rollout, a canary. Istio splits requests between them by weight, for traffic from outside and from other services.
@@ -58,7 +60,7 @@ MongoDB runs on the Percona operator with two shards and a config server, each a
 
 ## Monitoring
 
-The services and the browser send logs, metrics and traces to the collector gateway, and a collector on every node adds container logs and kubelet metrics. Metrics go to Prometheus, logs to Loki and traces to Tempo.
+The services and the browser send logs, metrics and traces to the collector gateway, and a collector on every node adds container logs and kubelet metrics. Whatever the browser sends is stored under the name `frontend`. Metrics go to Prometheus, logs to Loki and traces to Tempo.
 
 | Dashboard | Shows |
 |---|---|
