@@ -14,7 +14,7 @@ trap 'rm -rf "$live"' EXIT
 live_tag() {
   local image
   image=$(kubectl --namespace pulsar get deployment "$1" --ignore-not-found \
-    --output 'jsonpath={.spec.template.spec.containers[?(@.name=="app")].image}')
+    --output 'jsonpath={.spec.template.spec.containers[?(@.name=="app")].image}') || return 1
   if [[ -n $image ]]; then
     echo "${image##*:}"
   else
@@ -31,9 +31,10 @@ images:
 YAML
 
 for service in auth-service booking-service event-service user-service web; do
+  tag=$(live_tag "$service")
   cat >>"$live/kustomization.yaml" <<YAML
   - name: registry.pulsar.local/pulsar/$service
-    newTag: "$(live_tag "$service")"
+    newTag: "$tag"
 YAML
 done
 
