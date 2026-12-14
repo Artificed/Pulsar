@@ -1,9 +1,9 @@
 [versions]
-spring-boot = "4.0.0"
+spring-boot = "4.0.10"
 spring-dependency-management = "1.1.7"
 spring-grpc = "0.12.0"
-spring-ai = "1.1.0-M4"
-spring-security-crypto = "7.0.0-RC3"
+spring-ai = "1.1.8"
+spring-security-crypto = "7.0.9"
 protobuf-plugin = "0.9.4"
 grpc-spring = "3.0.0.RELEASE"
 opentelemetry-instrumentation = "2.22.0-alpha"
