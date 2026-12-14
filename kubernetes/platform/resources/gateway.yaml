@@ -27,3 +27,24 @@ spec:
       hosts:
         - pulsar/app.pulsar.local
         - observability/grafana.pulsar.local
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: grafana-from-inside
+  namespace: istio-ingress
+spec:
+  selector:
+    matchLabels:
+      istio: ingressgateway
+  action: DENY
+  rules:
+    - from:
+        - source:
+            notRemoteIpBlocks:
+              - 192.168.0.0/16
+      to:
+        - operation:
+            hosts:
+              - grafana.pulsar.local
+              - grafana.pulsar.local:*
