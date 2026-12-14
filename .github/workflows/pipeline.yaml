@@ -67,12 +67,14 @@ jobs:
           base: ${{ steps.base.outputs.sha }}
           filters: |
             shared: &shared
+              - .dockerignore
               - proto/**
               - services/Dockerfile
               - services/build-logic/**
               - services/contracts/**
               - services/gradle/**
               - services/gradle.properties
+              - services/gradlew
               - services/settings.gradle
             auth-service:
               - *shared
