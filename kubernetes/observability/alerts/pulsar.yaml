@@ -100,7 +100,7 @@ groups:
             model:
               refId: errors
               queryType: instant
-              expr: sum by (service_name) (count_over_time({service_name=~".+"} | detected_level="error" [1m]))
+              expr: sum by (service_name) (count_over_time({service_name=~".+", service_name!="frontend"} | detected_level="error" [1m]))
           - refId: threshold
             datasourceUid: __expr__
             model:
