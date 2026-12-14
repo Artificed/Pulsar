@@ -2,8 +2,9 @@ package tpa.network.userservice.infrastructure.adapter.out.persistence.adapter;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
-import tpa.network.userservice.domain.model.shared.Id;
+import tpa.network.userservice.domain.exception.EmailTakenException;
 import tpa.network.userservice.domain.model.user.User;
 import tpa.network.userservice.domain.port.out.command.UserCommandRepositoryPort;
 import tpa.network.userservice.infrastructure.adapter.out.persistence.mapper.UserPersistenceMapper;
@@ -21,9 +22,13 @@ public class UserCommandRepositoryAdapter implements UserCommandRepositoryPort {
         log.debug("Inserting user into database with id: {}", user.getId().getValue());
         
         var userDocument = mapper.toDocument(user);
-        var insertedUser = repository.save(userDocument);
-        
-        log.debug("Successfully inserted user with id: {}", insertedUser.getId());
-        return mapper.toUser(insertedUser);
+        try {
+            var insertedUser = repository.save(userDocument);
+
+            log.debug("Successfully inserted user with id: {}", insertedUser.getId());
+            return mapper.toUser(insertedUser);
+        } catch (DuplicateKeyException e) {
+            throw new EmailTakenException();
+        }
     }
 }

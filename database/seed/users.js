@@ -10,6 +10,8 @@ const users = [
   ['507f1f77bcf86cd799439005', 'Stella Quill', 'stella@example.com'],
 ];
 
+db.users.createIndex({ email: 1 }, { unique: true });
+
 db.users.insertMany(
   users.map(([id, username, email]) => ({
     _id: ObjectId(id),
