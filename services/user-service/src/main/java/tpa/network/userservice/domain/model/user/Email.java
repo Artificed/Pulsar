@@ -26,7 +26,7 @@ public class Email {
         }
 
         if (!EMAIL_PATTERN.matcher(value).matches()) {
-            throw new InvalidEmailFormatException("Invalid email format: " + value);
+            throw new InvalidEmailFormatException("Invalid email format");
         }
     }
 }
