@@ -52,6 +52,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -166,6 +167,15 @@ class BookingAccessTest {
                 .andExpect(jsonPath("$.result.tools[*].name").value(
                         containsInAnyOrder("createBooking", "deleteBooking", "getBookingById", "getMyBookings")))
                 .andExpect(jsonPath("$.result.tools[*].inputSchema.properties.userId").isEmpty());
+    }
+
+    @Test
+    void doesNotBlameItselfForABrokenRequest() throws Exception {
+        mvc.perform(post("/bookings").header(AUTHORIZATION, ALICE).contentType(MediaType.APPLICATION_JSON).content("{bad"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Bad Request"));
+        mvc.perform(put("/bookings").header(AUTHORIZATION, ALICE)).andExpect(status().isMethodNotAllowed());
+        mvc.perform(get("/nothing").header(AUTHORIZATION, ALICE)).andExpect(status().isNotFound());
     }
 
     @Test
