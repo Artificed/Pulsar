@@ -3,7 +3,8 @@
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { Event } from "@/features/event/types/event";
-import { formatDate, getCardVariant, CardVariant } from "./constants";
+import { getCardVariant, CardVariant } from "./constants";
+import { formatEventDate } from "@/lib/utils/format-date";
 
 interface EventCardProps {
   event: Event;
@@ -30,7 +31,7 @@ const variantStyles: Record<CardVariant, { aspectClass: string; showDescription:
 
 export default function EventCard({ event, index }: EventCardProps) {
   const router = useRouter();
-  const formattedDate = formatDate(event.datetime);
+  const formattedDate = formatEventDate(event.datetime);
   const variant = getCardVariant(index);
   const style = variantStyles[variant];
 
@@ -54,7 +55,7 @@ export default function EventCard({ event, index }: EventCardProps) {
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
             
             <div className="absolute top-4 left-4 bg-black/60 backdrop-blur-sm rounded-xl px-3 py-2 border border-white/10 text-center">
-              <div className="text-2xl font-bold leading-none">{formattedDate.date}</div>
+              <div className="text-2xl font-bold leading-none">{formattedDate.day}</div>
               <div className="text-xs uppercase text-purple-400 font-medium">{formattedDate.month}</div>
             </div>
 
@@ -107,7 +108,7 @@ export default function EventCard({ event, index }: EventCardProps) {
           <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
           
           <div className="absolute top-3 left-3 bg-black/60 backdrop-blur-sm rounded-lg px-2.5 py-1.5 border border-white/10 text-center">
-            <div className={`${variant === 'compact' ? 'text-base' : 'text-lg'} font-bold leading-none`}>{formattedDate.date}</div>
+            <div className={`${variant === 'compact' ? 'text-base' : 'text-lg'} font-bold leading-none`}>{formattedDate.day}</div>
             <div className="text-[10px] uppercase text-purple-400">{formattedDate.month}</div>
           </div>
 
