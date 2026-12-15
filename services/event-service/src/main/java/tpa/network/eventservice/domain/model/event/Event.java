@@ -4,8 +4,6 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import tpa.network.eventservice.domain.model.shared.Id;
 
-import java.time.LocalDateTime;
-
 @Data
 @AllArgsConstructor
 public class Event {
@@ -41,7 +39,7 @@ public class Event {
                 Title.fromString(title),
                 Description.fromString(description),
                 imageUrl,
-                EventDateTime.fromLocalDateTime(LocalDateTime.parse(datetime)),
+                EventDateTime.fromString(datetime),
                 durationMinutes,
                 Location.fromString(location),
                 Price.fromDouble(price),

@@ -51,6 +51,17 @@ class GetBookingsByUserIdQueryHandlerTest {
     }
 
     @Test
+    void showsTheTimeAtTheVenue() {
+        when(bookings.findByUserId("alice")).thenReturn(List.of(new BookingReadModel("1", "alice", "event", 2)));
+        when(events.getEventById("event")).thenReturn(Optional.of(
+                new EventReadModel("event", "Title", "", "", Instant.parse("2026-12-19T12:00:00Z"), 60, "", 0, 100, 50)
+        ));
+
+        assertThat(handler.execute("alice")).singleElement()
+                .satisfies(booking -> assertThat(booking.eventDatetime()).hasToString("2026-12-19T19:00+07:00"));
+    }
+
+    @Test
     void stopsAskingOnceEventServiceIsDown() {
         when(bookings.findByUserId("alice")).thenReturn(List.of(
                 new BookingReadModel("1", "alice", "event1", 2),

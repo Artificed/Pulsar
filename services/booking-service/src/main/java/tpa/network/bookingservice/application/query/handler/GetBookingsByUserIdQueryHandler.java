@@ -11,6 +11,7 @@ import tpa.network.bookingservice.domain.readmodel.BookingReadModel;
 import tpa.network.bookingservice.domain.readmodel.BookingWithEventReadModel;
 import tpa.network.bookingservice.domain.readmodel.EventReadModel;
 
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,8 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 public class GetBookingsByUserIdQueryHandler implements GetBookingsByUserIdQuery {
+    private static final ZoneId VENUE_ZONE = ZoneId.of("Asia/Jakarta");
+
     private final BookingQueryRepositoryPort queryRepository;
     private final EventServicePort eventServicePort;
 
@@ -59,7 +62,7 @@ public class GetBookingsByUserIdQueryHandler implements GetBookingsByUserIdQuery
                 event.title(),
                 event.description(),
                 event.imageUrl(),
-                event.datetime(),
+                event.datetime().atZone(VENUE_ZONE).toOffsetDateTime(),
                 event.durationMinutes(),
                 event.location(),
                 event.price(),

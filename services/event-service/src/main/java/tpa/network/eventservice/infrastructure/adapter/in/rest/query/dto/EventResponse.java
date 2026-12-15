@@ -1,13 +1,13 @@
 package tpa.network.eventservice.infrastructure.adapter.in.rest.query.dto;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 
 public record EventResponse(
         String id,
         String title,
         String description,
         String imageUrl,
-        LocalDateTime datetime,
+        OffsetDateTime datetime,
         int durationMinutes,
         String location,
         double price,

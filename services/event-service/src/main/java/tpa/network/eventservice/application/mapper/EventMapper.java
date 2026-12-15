@@ -13,7 +13,7 @@ public class EventMapper {
                 event.getTitle().getValue(),
                 event.getDescription().getValue(),
                 event.getImageUrl(),
-                event.getDatetime().getValue(),
+                event.getDatetime().toOffsetDateTime(),
                 event.getDurationMinutes(),
                 event.getLocation().getValue(),
                 event.getPrice().getValue(),
