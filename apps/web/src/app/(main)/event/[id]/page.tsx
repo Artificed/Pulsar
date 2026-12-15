@@ -162,11 +162,13 @@ export default function EventDetail() {
       <MemoizedNavbar />
 
       <div className="absolute inset-0">
-        <img
-          src={event.imageUrl}
-          alt={event.title}
-          className="w-full h-full object-cover"
-        />
+        {event.imageUrl && (
+          <img
+            src={event.imageUrl}
+            alt={event.title}
+            className="w-full h-full object-cover"
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-black/30" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-transparent to-transparent" />
       </div>
