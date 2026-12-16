@@ -1,0 +1,21 @@
+vault_etcd_encryption_key: base64-of-32-random-bytes
+vault_registry_password: change-me
+vault_github_token: fine-grained-token-with-administration-write
+
+vault_jwt_secret: change-me
+vault_gemini_api_key: change-me
+
+vault_mongodb_passwords:
+  booking-service: change-me
+  event-service: change-me
+  migrations: change-me
+  user-service: change-me
+
+vault_grafana_admin_password: change-me
+vault_alert_email_addresses:
+  - you@example.com
+vault_smtp:
+  host: smtp.gmail.com:587
+  user: you@example.com
+  password: change-me
+  from_address: you@example.com

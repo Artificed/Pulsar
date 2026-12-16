@@ -1,0 +1,71 @@
+- name: Download the runner
+  ansible.builtin.get_url:
+    url: "https://github.com/actions/runner/releases/download/v{{ github_runner_version }}/actions-runner-linux-x64-{{ github_runner_version }}.tar.gz"
+    dest: "/opt/actions-runner-{{ github_runner_version }}.tar.gz"
+    checksum: "{{ github_runner_checksum }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Unpack the runner
+  ansible.builtin.unarchive:
+    src: "/opt/actions-runner-{{ github_runner_version }}.tar.gz"
+    dest: "{{ github_runner_directory }}"
+    remote_src: true
+    owner: "{{ github_runner_user }}"
+    group: "{{ github_runner_user }}"
+    creates: "{{ github_runner_directory }}/config.sh"
+
+- name: Check whether the runner is registered
+  ansible.builtin.stat:
+    path: "{{ github_runner_directory }}/.runner"
+  register: github_runner_registration
+
+- name: Register with GitHub
+  when: not github_runner_registration.stat.exists
+  block:
+    - name: Request a registration token
+      ansible.builtin.uri:
+        url: "https://api.github.com/repos/{{ github_repository }}/actions/runners/registration-token"
+        method: POST
+        headers:
+          Accept: application/vnd.github+json
+          Authorization: "Bearer {{ vault_github_token }}"
+          X-GitHub-Api-Version: "2022-11-28"
+        status_code: 201
+      delegate_to: localhost
+      become: false
+      no_log: true
+      register: github_runner_token
+
+    - name: Configure the runner
+      ansible.builtin.command:
+        chdir: "{{ github_runner_directory }}"
+        argv:
+          - ./config.sh
+          - --unattended
+          - --replace
+          - --url
+          - "https://github.com/{{ github_repository }}"
+          - --token
+          - "{{ github_runner_token.json.token }}"
+          - --name
+          - "{{ inventory_hostname }}"
+          - --labels
+          - pulsar
+      become: true
+      become_user: "{{ github_runner_user }}"
+      changed_when: true
+      no_log: true
+
+- name: Install the runner service
+  ansible.builtin.command:
+    chdir: "{{ github_runner_directory }}"
+    cmd: "./svc.sh install {{ github_runner_user }}"
+    creates: "{{ github_runner_directory }}/.service"
+
+- name: Start the runner
+  ansible.builtin.systemd_service:
+    name: "actions.runner.{{ github_repository | replace('/', '-') }}.{{ inventory_hostname }}.service"
+    state: started
+    enabled: true

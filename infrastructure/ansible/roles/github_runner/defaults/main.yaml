@@ -1,0 +1,4 @@
+github_runner_checksum: sha256:54f810059f43463d2caf9d57fec2fc04fab8f57fd207c6d77be57ff7f07ba11f
+github_runner_directory: /opt/actions-runner
+github_runner_user: runner
+github_runner_version: 2.339.1

@@ -1,0 +1,36 @@
+- name: Install the deployment tools
+  ansible.builtin.apt:
+    name:
+      - git
+      - jq
+      - "kubectl={{ kubernetes_version }}-*"
+      - libicu74
+    update_cache: true
+
+- name: Create the runner user
+  ansible.builtin.user:
+    name: "{{ github_runner_user }}"
+    groups: docker
+    append: true
+    shell: /bin/bash
+
+- name: Create the runner directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ github_runner_user }}"
+    group: "{{ github_runner_user }}"
+    mode: "0700"
+  loop:
+    - "{{ github_runner_directory }}"
+    - "/home/{{ github_runner_user }}/.docker"
+    - "/home/{{ github_runner_user }}/.kube"
+
+- name: Set up registry access
+  ansible.builtin.import_tasks: registry.yaml
+
+- name: Set up cluster access
+  ansible.builtin.import_tasks: cluster.yaml
+
+- name: Register the runner
+  ansible.builtin.import_tasks: register.yaml

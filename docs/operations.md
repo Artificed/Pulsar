@@ -1,0 +1,100 @@
+# Operations
+
+## Deploy a service
+
+A push to `main` deploys the services it changed as a rolling update. To pick a service or use another strategy, run the Pipeline workflow from the Actions tab, or run the script yourself:
+
+```bash
+scripts/rollout.sh event-service registry.pulsar.local/pulsar/event-service:<commit> canary
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CANARY_WEIGHTS` | `10 25 50` | Percentage of requests at each step |
+| `WATCH_SECONDS` | `90` | How long each step runs before it's checked |
+| `MAX_ERROR_PERCENT` | `1` | Failed requests allowed before going back |
+
+To go back to the previous version after a rollout has finished:
+
+```bash
+kubectl --namespace pulsar rollout undo deployment/event-service
+```
+
+## Open the dashboards
+
+Grafana is at https://grafana.pulsar.local. Kiali and Hubble need a port forward.
+
+```bash
+kubectl --namespace istio-system create token kiali
+kubectl --namespace istio-system port-forward service/kiali 20001
+```
+
+```bash
+kubectl --namespace kube-system port-forward service/hubble-ui 12000:80
+```
+
+Kiali is then at http://localhost:20001, where you log in with the token, and Hubble is at http://localhost:12000.
+
+## Check MongoDB
+
+```bash
+password=$(kubectl --namespace mongodb get secret mongodb-users --output jsonpath='{.data.MONGODB_CLUSTER_ADMIN_PASSWORD}' | base64 --decode)
+
+kubectl --namespace mongodb exec --stdin --tty pulsar-mongos-0 --container mongos -- \
+  mongosh --tls --tlsCAFile /etc/mongodb-ssl/ca.crt --username clusterAdmin --password "$password" --eval 'sh.status()'
+```
+
+If you change a script in `database`, delete the old job and run the platform part of the playbook again.
+
+```bash
+kubectl --namespace mongodb delete job database-setup
+ansible-playbook site.yaml --ask-vault-pass --tags platform
+```
+
+## Add a worker
+
+1. Add the VM to `virtual_machines` in `infrastructure/terraform/environments/production/locals.tf`.
+2. Add its address to `infrastructure/ansible/inventory/production/hosts.yaml` and to the [IP plan](ip-plan.md).
+3. Apply Terraform, then run the playbook.
+
+## Restore a VM
+
+Run this on the Proxmox node that holds the VM, here `worker1`.
+
+```bash
+ha-manager set vm:1041 --state disabled
+qmrestore /mnt/pve/backup/dump/<backup file> 1041 --force --storage ceph-vm
+ha-manager set vm:1041 --state started
+```
+
+## Change bandwidth
+
+Every network has a high queue (60M up, 80M down) and a normal one (10M both ways). Turn one on and the other off from the router.
+
+```
+/queue simple enable employees-normal
+/queue simple disable employees-high
+```
+
+To give a single PC its own limit, put its queue above the one for its network.
+
+```
+/queue simple add name=pc-high target=192.168.10.25/32 max-limit=60M/80M place-before=[find name=employees-high]
+```
+
+## Turn the internet on or off
+
+The router does this at 07:00 and 19:00 for employees, guests and Wi-Fi. The servers stay online. To do it by hand:
+
+```
+/system script run internet-off
+/system script run internet-on
+```
+
+## Restore the router
+
+The router emails a backup and a readable export every night at 02:00. Upload the backup file, then load it with the backup password.
+
+```
+/system backup load name=<backup file> password=<backup password>
+```

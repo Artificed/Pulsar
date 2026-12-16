@@ -1,0 +1,160 @@
+# Setup
+
+This goes from empty machines to a running app. Addresses are in the [IP plan](ip-plan.md).
+
+You need:
+
+- A MikroTik router with Wi-Fi on RouterOS 7, already connected to the internet on `ether1`
+- Four machines with Proxmox VE 9, each with at least 32 GB of memory and a spare disk
+- An S3 bucket with versioning turned on, for the Terraform state
+- A storage server that all four Proxmox nodes can reach, for backups
+- Terraform and Ansible on your own machine
+
+## 1. Router
+
+Copy the example secrets and fill them in.
+
+```bash
+cd infrastructure/mikrotik
+cp secrets.example.rsc secrets.rsc
+```
+
+Connect your machine to `ether4`, upload the scripts and run them. The router needs a blank configuration on every port except `ether1`, which the scripts leave alone.
+
+```bash
+scp *.rsc admin@<router address>:/
+ssh admin@<router address> '/import file-name=install.rsc'
+```
+
+The router now gives your machine an address on the employee network, and it only accepts logins from there. `secrets.rsc` is deleted from the router when the import finishes, so delete your local copy too or keep it somewhere safe.
+
+## 2. Proxmox
+
+Give each machine its static address from the IP plan, then create the cluster on `pve1` and join the others to it.
+
+```bash
+pvecm create Pulsar-DC
+```
+
+```bash
+pvecm add 192.168.100.11
+```
+
+VM disks have to be on storage that every node can reach, or failover won't work. This sets up Ceph on the spare disks. Run the first block on `pve1`, the second on every node and the third on `pve1` again.
+
+```bash
+pveceph install --repository no-subscription
+pveceph init --network 192.168.100.0/24
+pveceph mon create
+```
+
+```bash
+pveceph install --repository no-subscription
+pveceph mon create
+pveceph osd create /dev/sdb
+```
+
+```bash
+pveceph pool create ceph-vm --add_storages
+```
+
+Add the backup storage and let the nodes store cloud images.
+
+```bash
+pvesm add nfs backup --server <storage server> --export <path> --content backup
+pvesm set local --content iso,vztmpl,import
+```
+
+Create an account and a token for Terraform.
+
+```bash
+pveum role add Terraform --privs "Datastore.Allocate Datastore.AllocateSpace Datastore.AllocateTemplate Datastore.Audit SDN.Use Sys.Audit Sys.Console Sys.Modify VM.Allocate VM.Audit VM.Clone VM.Config.CDROM VM.Config.CPU VM.Config.Cloudinit VM.Config.Disk VM.Config.HWType VM.Config.Memory VM.Config.Network VM.Config.Options VM.GuestAgent.Audit VM.Migrate VM.PowerMgmt"
+pveum user add terraform@pve
+pveum acl modify / --users terraform@pve --roles Terraform
+pveum user token add terraform@pve terraform --privsep 0
+```
+
+Proxmox signs its own certificates, so copy its certificate authority and add it to your system's trusted certificates.
+
+```bash
+scp root@192.168.100.11:/etc/pve/pve-root-ca.pem .
+```
+
+## 3. Virtual machines
+
+```bash
+cd infrastructure/terraform/environments/production
+cp backend.example.hcl backend.hcl
+cp terraform.example.tfvars terraform.tfvars
+```
+
+Put your bucket in `backend.hcl` and your SSH public key in `terraform.tfvars`. The credentials come from the environment.
+
+```bash
+export PROXMOX_VE_API_TOKEN='terraform@pve!terraform=<token>'
+export AWS_ACCESS_KEY_ID=<key> AWS_SECRET_ACCESS_KEY=<secret>
+
+terraform init -backend-config=backend.hcl
+terraform plan -out=production.tfplan
+terraform apply production.tfplan
+```
+
+## 4. Servers and cluster
+
+```bash
+cd infrastructure/ansible
+ansible-galaxy collection install -r requirements.yaml
+cp vault.example.yaml inventory/production/group_vars/all/vault.yaml
+```
+
+Fill in `vault.yaml`, then encrypt it.
+
+| Value | How to get it |
+|---|---|
+| `vault_etcd_encryption_key` | `openssl rand -base64 32` |
+| Passwords and `vault_jwt_secret` | `openssl rand -hex 32` |
+| `vault_github_token` | Fine-grained GitHub token for this repository with write access to Administration |
+| `vault_gemini_api_key` | Google AI Studio |
+| `vault_smtp` | Your mail provider, with an app password for Gmail |
+
+```bash
+ansible-vault encrypt inventory/production/group_vars/all/vault.yaml
+ansible-playbook site.yaml --ask-vault-pass
+```
+
+The playbook can be run again at any time. To run one part of it, add one of these tags:
+
+| Tag | What it sets up |
+|---|---|
+| `common` | Base packages, SSH and security updates |
+| `certificates` | Internal certificate authority |
+| `load_balancer` | HAProxy and Keepalived |
+| `registry` | Image registry |
+| `kubernetes` | Nodes, control plane and workers |
+| `platform` | Charts, secrets, MongoDB and monitoring |
+| `runner` | GitHub Actions runner |
+
+## 5. Deployment
+
+In the GitHub repository settings:
+
+1. Under Actions, General, require approval for all external contributors, so that nobody else's pull request can run on your runner.
+2. Under Secrets and variables, Actions, add a variable called `DEPLOY_ENABLED` set to `true`.
+
+Then run the Pipeline workflow from the Actions tab with the service set to `all`. After that, every push to `main` deploys the services it changed.
+
+## 6. Check it
+
+Copy the cluster access file and the certificate authority from `cp1`.
+
+```bash
+scp pulsar@192.168.100.31:.kube/config ~/.kube/pulsar
+scp pulsar@192.168.100.31:/usr/local/share/ca-certificates/pulsar-ca.crt .
+export KUBECONFIG=~/.kube/pulsar
+
+kubectl get nodes
+kubectl --namespace pulsar get pods
+kubectl --namespace mongodb get psmdb
+```
+
+Add `pulsar-ca.crt` to your system's trusted certificates, then open https://app.pulsar.local and https://grafana.pulsar.local. The Grafana user is `monitoring`.

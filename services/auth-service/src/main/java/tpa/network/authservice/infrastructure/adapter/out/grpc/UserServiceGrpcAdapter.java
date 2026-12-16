@@ -5,6 +5,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.devh.boot.grpc.client.inject.GrpcClient;
 import org.springframework.stereotype.Component;
+import tpa.network.authservice.domain.exception.InvalidUserDetailsException;
+import tpa.network.authservice.domain.exception.ServiceUnavailableException;
+import tpa.network.authservice.domain.exception.UserAlreadyExistsException;
 import tpa.network.authservice.domain.port.out.UserServicePort;
 import tpa.network.userservice.*;
 
@@ -47,8 +50,7 @@ public class UserServiceGrpcAdapter implements UserServicePort {
                     user.getPasswordHash()
             ));
         } catch (StatusRuntimeException e) {
-            log.error("gRPC error while fetching user by email: {}", e.getMessage());
-            return Optional.empty();
+            return emptyIfNotFound(e);
         }
     }
 
@@ -78,8 +80,7 @@ public class UserServiceGrpcAdapter implements UserServicePort {
                     user.getPasswordHash()
             ));
         } catch (StatusRuntimeException e) {
-            log.error("gRPC error while fetching user by id: {}", e.getMessage());
-            return Optional.empty();
+            return emptyIfNotFound(e);
         }
     }
 
@@ -99,8 +100,19 @@ public class UserServiceGrpcAdapter implements UserServicePort {
             log.info("User created successfully with id: {}", response.getId());
             return response.getId();
         } catch (StatusRuntimeException e) {
-            log.error("gRPC error while creating user: {}", e.getMessage());
-            throw new RuntimeException("Failed to create user: " + e.getMessage(), e);
+            var status = e.getStatus();
+            throw switch (status.getCode()) {
+                case ALREADY_EXISTS -> new UserAlreadyExistsException(status.getDescription());
+                case INVALID_ARGUMENT -> new InvalidUserDetailsException(status.getDescription());
+                default -> new ServiceUnavailableException("user-service", e);
+            };
         }
+    }
+
+    private static Optional<UserDto> emptyIfNotFound(StatusRuntimeException e) {
+        return switch (e.getStatus().getCode()) {
+            case NOT_FOUND, INVALID_ARGUMENT -> Optional.empty();
+            default -> throw new ServiceUnavailableException("user-service", e);
+        };
     }
 }

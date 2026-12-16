@@ -1,0 +1,100 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: event-service
+  labels:
+    app.kubernetes.io/name: event-service
+spec:
+  hosts:
+    - app.pulsar.local
+  gateways:
+    - istio-ingress/pulsar
+  http:
+    - name: events
+      match:
+        - method:
+            exact: GET
+          uri:
+            exact: /events
+        - method:
+            exact: GET
+          uri:
+            prefix: /events/
+      route:
+        - destination:
+            host: event-service
+            subset: stable
+            port:
+              number: 8080
+          weight: 100
+        - destination:
+            host: event-service
+            subset: canary
+            port:
+              number: 8080
+          weight: 0
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: event-service-internal
+  labels:
+    app.kubernetes.io/name: event-service
+spec:
+  hosts:
+    - event-service.pulsar.svc.cluster.local
+  gateways:
+    - mesh
+  http:
+    - name: grpc
+      match:
+        - port: 9090
+      route:
+        - destination:
+            host: event-service
+            subset: stable
+            port:
+              number: 9090
+          weight: 100
+        - destination:
+            host: event-service
+            subset: canary
+            port:
+              number: 9090
+          weight: 0
+    - name: http
+      route:
+        - destination:
+            host: event-service
+            subset: stable
+            port:
+              number: 8080
+          weight: 100
+        - destination:
+            host: event-service
+            subset: canary
+            port:
+              number: 8080
+          weight: 0
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: event-service
+spec:
+  host: event-service.pulsar.svc.cluster.local
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+  subsets:
+    - name: stable
+      labels:
+        track: stable
+    - name: canary
+      labels:
+        track: canary

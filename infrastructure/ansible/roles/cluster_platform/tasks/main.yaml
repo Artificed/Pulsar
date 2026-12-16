@@ -1,0 +1,79 @@
+- name: Install Helm
+  ansible.builtin.import_tasks: helm.yaml
+
+- name: Load the release list
+  ansible.builtin.include_vars:
+    file: "{{ cluster_platform_repository }}/kubernetes/platform/releases.yaml"
+
+- name: Copy the manifests
+  ansible.builtin.copy:
+    src: "{{ cluster_platform_repository }}/{{ item }}"
+    dest: "{{ cluster_platform_directory }}/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+  loop:
+    - database
+    - kubernetes
+
+- name: Read the certificate authority
+  ansible.builtin.slurp:
+    src: "{{ internal_ca_directory }}/{{ item }}"
+  loop:
+    - ca.crt
+    - ca.key
+  no_log: true
+  register: cluster_platform_ca
+
+- name: Install the platform
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  block:
+    - name: Create the namespaces
+      ansible.builtin.command: kubectl apply --filename {{ cluster_platform_directory }}/kubernetes/platform/resources/namespaces.yaml
+      changed_when: cluster_platform_namespaces.stdout is search('created|configured')
+      register: cluster_platform_namespaces
+
+    - name: Install the cluster services
+      ansible.builtin.include_tasks: release.yaml
+      loop: "{{ cluster_releases }}"
+      loop_control:
+        label: "{{ item.name }} {{ item.version }}"
+
+    - name: Create the secrets
+      ansible.builtin.command:
+        cmd: kubectl apply --filename -
+        stdin: "{{ lookup('ansible.builtin.template', 'secrets.yaml.j2') }}"
+      changed_when: cluster_platform_secrets.stdout is search('created|configured')
+      no_log: true
+      register: cluster_platform_secrets
+
+    - name: Create the platform resources
+      ansible.builtin.command: kubectl apply --kustomize {{ cluster_platform_directory }}/kubernetes/platform/resources
+      changed_when: cluster_platform_resources.stdout is search('created|configured')
+      register: cluster_platform_resources
+
+    - name: Install the ingress, monitoring and database services
+      ansible.builtin.include_tasks: release.yaml
+      loop: "{{ service_releases }}"
+      loop_control:
+        label: "{{ item.name }} {{ item.version }}"
+
+    - name: Create the dashboards, alerts and routes
+      ansible.builtin.command: kubectl apply --kustomize {{ cluster_platform_directory }}/kubernetes/observability
+      changed_when: cluster_platform_observability.stdout is search('created|configured')
+      register: cluster_platform_observability
+
+    - name: Wait for MongoDB
+      ansible.builtin.command: kubectl wait psmdb/pulsar --namespace mongodb --for jsonpath={.status.state}=ready --timeout 20m
+      changed_when: false
+
+    - name: Shard the collections and load the events
+      ansible.builtin.command: kubectl apply --kustomize {{ cluster_platform_directory }}/kubernetes/mongodb/resources
+      changed_when: cluster_platform_database.stdout is search('created|configured')
+      register: cluster_platform_database
+
+    - name: Wait for the database setup
+      ansible.builtin.command: kubectl wait job/database-setup --namespace mongodb --for condition=complete --timeout 10m
+      changed_when: false

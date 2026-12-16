@@ -1,8 +1,10 @@
 package tpa.network.bookingservice.infrastructure.adapter.out.grpc;
 
+import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import net.devh.boot.grpc.client.inject.GrpcClient;
 import org.springframework.stereotype.Component;
+import tpa.network.bookingservice.domain.exception.ServiceUnavailableException;
 import tpa.network.bookingservice.domain.port.out.grpc.EventServicePort;
 import tpa.network.bookingservice.domain.readmodel.EventReadModel;
 import tpa.network.eventservice.EventCommandServiceGrpc;
@@ -21,20 +23,6 @@ public class EventServiceGrpcClient implements EventServicePort {
     
     @GrpcClient("event-service")
     private EventCommandServiceGrpc.EventCommandServiceBlockingStub eventCommandStub;
-
-    @Override
-    public boolean existsById(String eventId) {
-        try {
-            GetEventByIdRequest request = GetEventByIdRequest.newBuilder()
-                    .setId(eventId)
-                    .build();
-
-            var response = eventQueryStub.getEventById(request);
-            return response.hasEvent();
-        } catch (StatusRuntimeException e) {
-            throw new RuntimeException("Event not found: " + e.getMessage(), e);
-        }
-    }
 
     @Override
     public Optional<EventReadModel> getEventById(String eventId) {
@@ -61,7 +49,10 @@ public class EventServiceGrpcClient implements EventServicePort {
             }
             return Optional.empty();
         } catch (StatusRuntimeException e) {
-            return Optional.empty();
+            if (e.getStatus().getCode() == Status.Code.NOT_FOUND) {
+                return Optional.empty();
+            }
+            throw new ServiceUnavailableException("event-service", e);
         }
     }
 
@@ -80,7 +71,7 @@ public class EventServiceGrpcClient implements EventServicePort {
                     response.getErrorMessage()
             );
         } catch (StatusRuntimeException e) {
-            return new UpdateSeatsResult(false, 0, "gRPC error: " + e.getMessage());
+            throw new ServiceUnavailableException("event-service", e);
         }
     }
 }

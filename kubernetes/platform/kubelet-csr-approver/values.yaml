@@ -1,0 +1,4 @@
+providerRegex: ^(cp|worker)[0-9]+$
+providerIpPrefixes:
+  - 192.168.100.0/24
+bypassDnsResolution: true

@@ -3,6 +3,7 @@ package tpa.network.bookingservice.infrastructure.adapter.out.grpc;
 import io.grpc.StatusRuntimeException;
 import net.devh.boot.grpc.client.inject.GrpcClient;
 import org.springframework.stereotype.Component;
+import tpa.network.bookingservice.domain.exception.ServiceUnavailableException;
 import tpa.network.bookingservice.domain.port.out.grpc.UserServicePort;
 import tpa.network.userservice.GetUserByIdRequest;
 import tpa.network.userservice.UserQueryServiceGrpc;
@@ -23,7 +24,7 @@ public class UserServiceGrpcClient implements UserServicePort {
             var response = userQueryStub.getUserById(request);
             return response.hasUser();
         } catch (StatusRuntimeException e) {
-            throw new RuntimeException("User not found: " + e.getMessage(), e);
+            throw new ServiceUnavailableException("user-service", e);
         }
     }
 }

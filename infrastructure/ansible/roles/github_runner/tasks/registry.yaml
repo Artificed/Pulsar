@@ -1,0 +1,26 @@
+- name: Create the registry certificate directory
+  ansible.builtin.file:
+    path: "/etc/docker/certs.d/{{ registry_host }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Trust the private registry
+  ansible.builtin.copy:
+    src: "{{ internal_ca_certificate }}"
+    dest: "/etc/docker/certs.d/{{ registry_host }}/ca.crt"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Log in to the private registry
+  community.docker.docker_login:
+    registry_url: "{{ registry_host }}"
+    username: "{{ registry_username }}"
+    password: "{{ vault_registry_password }}"
+    config_path: "/home/{{ github_runner_user }}/.docker/config.json"
+  become: true
+  become_user: "{{ github_runner_user }}"
+  no_log: true

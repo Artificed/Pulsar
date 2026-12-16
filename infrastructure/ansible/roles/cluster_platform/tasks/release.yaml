@@ -1,0 +1,11 @@
+- name: "Install {{ item.name }}"
+  kubernetes.core.helm:
+    name: "{{ item.name }}"
+    chart_ref: "{{ item.chart }}"
+    chart_repo_url: "{{ item.repo | default(omit) }}"
+    chart_version: "{{ item.version }}"
+    release_namespace: "{{ item.namespace }}"
+    create_namespace: true
+    values_files: "{{ [cluster_platform_directory ~ '/kubernetes/platform/' ~ item['values']] if 'values' in item else [] }}"
+    timeout: 15m
+    wait: true

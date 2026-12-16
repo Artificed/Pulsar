@@ -55,8 +55,7 @@ public class UserQueryController {
         return new UserResponse(
                 user.id(),
                 user.username(),
-                user.email(),
-                user.password()
+                user.email()
         );
     }
 }

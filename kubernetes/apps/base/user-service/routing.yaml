@@ -1,0 +1,48 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: user-service
+  labels:
+    app.kubernetes.io/name: user-service
+spec:
+  hosts:
+    - user-service.pulsar.svc.cluster.local
+  gateways:
+    - mesh
+  http:
+    - name: grpc
+      route:
+        - destination:
+            host: user-service
+            subset: stable
+            port:
+              number: 9090
+          weight: 100
+        - destination:
+            host: user-service
+            subset: canary
+            port:
+              number: 9090
+          weight: 0
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: user-service
+spec:
+  host: user-service.pulsar.svc.cluster.local
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+  subsets:
+    - name: stable
+      labels:
+        track: stable
+    - name: canary
+      labels:
+        track: canary

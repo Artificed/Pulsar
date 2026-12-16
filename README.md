@@ -1,219 +1,101 @@
 # Pulsar
 
-![Next.js](https://img.shields.io/badge/Next.js-15.5.4-black?style=for-the-badge&logo=next.js) ![React](https://img.shields.io/badge/React-19.1.0-61DAFB?style=for-the-badge&logo=react&logoColor=white) ![Java](https://img.shields.io/badge/Java-25-orange?style=for-the-badge&logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.0-6DB33F?style=for-the-badge&logo=spring-boot&logoColor=white) ![gRPC](https://img.shields.io/badge/gRPC-1.59.0-244c5a?style=for-the-badge&logo=grpc&logoColor=white) ![MongoDB](https://img.shields.io/badge/MongoDB-Latest-13AA52?style=for-the-badge&logo=mongodb&logoColor=white) ![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-Latest-419EDA?style=for-the-badge&logo=opentelemetry&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-Latest-2496ED?style=for-the-badge&logo=docker&logoColor=white) ![Gradle](https://img.shields.io/badge/Gradle-8.x-02303A?style=for-the-badge&logo=gradle&logoColor=white)
+A self-hosted Kubernetes platform on Proxmox, written as code from the router up to the dashboards. It runs an event booking app with Spring Boot services, a Next.js frontend and a Gemini chat assistant.
 
-A distributed event booking and management platform built with microservices architecture, featuring AI-powered chat assistance and observability.
+![Architecture](docs/images/architecture.png)
 
-## Overview
+## The platform
 
-Pulsar is a full-stack event booking system that combines the power of microservices with an intuitive Next.js frontend. The platform enables users to discover events, manage bookings, and interact with an AI-powered chat assistant that leverages the Model Context Protocol (MCP) for intelligent event recommendations and booking assistance.
+| Layer | Built with | What it does |
+|---|---|---|
+| Network | MikroTik | Keeps servers, employees, guests and Wi-Fi on separate networks, with a firewall, NAT, DNS, DHCP and bandwidth limits |
+| Virtual machines | Proxmox VE, Terraform | Spreads the VMs over four nodes, restarts them elsewhere when a node goes down and backs them up every night |
+| Servers | Ansible | Sets up the load balancers, registry, cluster and deployment runner |
+| Load balancing | HAProxy, Keepalived, MetalLB | Shares one virtual IP between two load balancers, in front of the API servers and the ingress gateway |
+| Cluster | Kubernetes, containerd, Cilium, Longhorn, cert-manager | Runs three control planes and three workers with replicated storage |
+| Service mesh | Istio, Kiali | Encrypts traffic between services with mutual TLS and refuses calls a service doesn't need |
+| Database | MongoDB, Percona operator | Splits the data into two shards, each a replica set of three |
+| Delivery | GitHub Actions | Tests and builds the services that changed, then rolls them out |
+| Monitoring | OpenTelemetry, Prometheus, Loki, Tempo, Grafana, Hubble | Collects logs, metrics and traces, and emails the team when a node runs hot or errors spike |
 
-## Architecture
+## How it works
 
-The system uses a microservices architecture with four backend services written in Java/Spring Boot, a Next.js frontend, and MongoDB for persistence. Services communicate via gRPC internally and expose REST endpoints for the frontend.
+The router forwards web traffic to a virtual IP shared by two HAProxy servers, which pass it to the Istio ingress gateway. The gateway sends `/auth`, `/events` and `/bookings` to their services and everything else to the frontend. User records, event changes and the MCP endpoints can't be reached from outside.
 
-**Frontend**
-- Next.js application with React 19
-- Server-side rendering and API routes
-- AI chat integration using Gemini and Model Context Protocol
+A push to `main` tests the services that changed. A runner inside the network then builds their images, pushes them to a private registry and updates the cluster. New versions can go out as a rolling update, a canary or a blue-green switch, and the last two go back to the old version when too many requests fail.
 
-**Backend Services**
-- User Service - User profile management and data
-- Auth Service - Authentication and JWT token handling  
-- Event Service - Event CRUD operations and search
-- Booking Service - Booking management and status tracking
+| When this goes down | This happens |
+|---|---|
+| One load balancer | The virtual IP moves to the other one |
+| One control plane | The other two keep the cluster running |
+| One worker | Its pods start on the other workers, and MongoDB keeps a majority in every replica set |
+| One Proxmox node | Its VMs restart on the remaining nodes |
 
-**Data Layer**
-- MongoDB with sharding support for horizontal scaling
-- Automated initialization via migration scripts
+## Dashboards
 
-**Observability**
-- OpenTelemetry instrumentation across all services
-- Grafana LGTM stack for logs, metrics, and distributed tracing
+In both screenshots, the event service was stopped for 40 seconds, which is where the failed calls and errors come from.
 
-## Tech Stack
+![Service dependencies dashboard](docs/images/grafana-services.png)
 
-### Frontend
-- **Framework**: Next.js 15.5.4 (with Turbopack)
-- **UI Library**: React 19.1.0
-- **Styling**: TailwindCSS 4
-- **State Management**: TanStack React Query 5
-- **Animations**: Framer Motion
-- **AI**: Google Generative AI (Gemini)
-- **Protocol**: Model Context Protocol (MCP) SDK
-- **Observability**: OpenTelemetry Web SDK
+![Application logs dashboard](docs/images/grafana-logs.png)
 
-### Backend Services
-- **Framework**: Spring Boot 4.0.0
-- **Language**: Java 25
-- **Communication**: gRPC
-- **Database**: MongoDB
-- **Authentication**: JWT
-- **Observability**: OpenTelemetry Java SDK
+## Repo layout
 
-### Infrastructure
-- **Containerization**: Docker & Docker Compose
-- **Database**: MongoDB with Sharding Support
-- **Monitoring**: Grafana LGTM Stack (Loki, Grafana, Tempo, Mimir)
-- **Telemetry**: OpenTelemetry Collector
+| Path | What's there |
+|---|---|
+| `infrastructure/mikrotik` | Router network, firewall, Wi-Fi, bandwidth and backups |
+| `infrastructure/terraform` | Proxmox VMs, failover rules and nightly backups |
+| `infrastructure/ansible` | Servers, load balancers, registry, cluster and deployment runner |
+| `kubernetes/platform` | Networking, storage, certificates and the service mesh, with pinned chart versions |
+| `kubernetes/mongodb` | Sharded MongoDB cluster |
+| `kubernetes/observability` | Monitoring stack, dashboards and alerts |
+| `kubernetes/apps` | Deployments, autoscaling, routes and access rules |
+| `.github/workflows` | Tests and deployment |
+| `scripts` | Image builds, rollouts and chart rendering |
+| `database` | Sharding script and seed data |
+| `services`, `proto` | Auth, user, event and booking services and their gRPC contracts |
+| `apps/web` | Next.js frontend and the chat route |
 
-## Features
+## Set it up
 
-- Event discovery and browsing
-- Booking management (create, view, manage bookings)
-- User authentication and registration
-- AI chat assistant powered by Gemini with MCP integration
-- Full observability with distributed tracing and metrics
-- Responsive UI with animations
-- JWT-based authentication
-- Scalable microservices architecture with MongoDB sharding
+1. Import the router scripts.
+2. Create the Proxmox cluster and its shared storage.
+3. Run `terraform apply` to create the VMs.
+4. Run `ansible-playbook site.yaml` to set up the servers, the cluster and everything on it.
+5. Turn on deployments in the GitHub settings. Every push to `main` then deploys the services it changed.
 
-## Prerequisites
+The [setup guide](docs/setup.md) has every command. There's also an [architecture guide](docs/architecture.md), an [IP plan](docs/ip-plan.md) and an [operations guide](docs/operations.md) for deploying, scaling and restoring.
 
-Before running the project, ensure you have the following installed:
+## Run the checks
 
-- **Docker** (v20.10 or higher)
-- **Docker Compose** (v2.0 or higher)
-- **Node.js** (v20 or higher) - for local frontend development
-- **Java JDK** (v25) - for local backend development
-- **Gradle** (v8.0 or higher) - for building backend services
-
-## Installation & Setup
-
-### 1. Clone the Repository
+The pipeline runs these too. They need Terraform, Ansible, kubectl, Helm, jq, yq, Java 25 and Node.js 24.
 
 ```bash
-git clone <repository-url>
-cd Pulsar
+(cd infrastructure/terraform/environments/production && terraform init -backend=false && terraform test)
+(cd infrastructure/ansible && ansible-galaxy collection install -r requirements.yaml && ansible-playbook site.yaml --syntax-check)
+kubectl kustomize kubernetes/apps/overlays/production
+scripts/render-charts.sh
+(cd services && ./gradlew check)
+(cd apps/web && npm ci && npm run typecheck)
 ```
 
-### 2. Environment Configuration
+## The app
 
-Create a `.env` file in the root directory with the following variables:
+People browse planetarium events, book seats and ask a chat assistant about both. The services call each other over gRPC. The event and booking services are also MCP servers, so the assistant can look up events and make or cancel bookings for whoever is logged in.
 
-```env
-# Gemini AI API Key
-NEXT_PUBLIC_GEMINI_API_KEY=your_gemini_api_key_here
+| Home | Chat |
+|---|---|
+| ![Home page](https://github.com/user-attachments/assets/0bda1612-95b6-4b95-9a83-e131f96b015b) | ![Chat assistant listing bookings](https://github.com/user-attachments/assets/79e620e9-e73b-4297-bedd-3caceb4ebf46) |
 
-# MongoDB Configuration
-MONGO_INITDB_ROOT_USERNAME=root
-MONGO_INITDB_ROOT_PASSWORD=change-me
-
-# Grafana SMTP Configuration (Optional)
-GF_SMTP_ENABLED=true
-GF_SMTP_HOST=smtp.gmail.com:587
-GF_SMTP_USER=your_email@gmail.com
-GF_SMTP_PASSWORD=your_app_password
-GF_SMTP_FROM_ADDRESS=your_email@gmail.com
-GF_SMTP_FROM_NAME=Grafana Alerts
-```
-
-### 3. Build and Run with Docker Compose
+You can run it without the platform using Docker with Compose.
 
 ```bash
-docker-compose up --build
-
-docker-compose up --build -d
+cp .env.example .env
+docker compose up --build
 ```
 
-## Project Structure
+Before starting, fill in `MONGO_INITDB_ROOT_PASSWORD` and `JWT_SECRET` (at least 32 characters) in `.env`. The chat assistant also needs `GEMINI_API_KEY`.
 
-```
-Pulsar/
-├── frontend/                 # Next.js frontend application
-│   ├── src/
-│   │   ├── app/             # Next.js App Router pages
-│   │   ├── components/      # React components
-│   │   ├── features/        # Feature-based modules
-│   │   └── lib/             # Utilities and configurations
-│   └── Dockerfile
-│
-├── services/                # Backend microservices
-│   ├── auth-service/        # Authentication & authorization
-│   ├── booking-service/     # Booking management
-│   ├── event-service/       # Event management
-│   └── user-service/        # User profile management
-│
-├── mongodb/                 # MongoDB configuration
-│   ├── migration/           # Database initialization scripts
-│   └── sharding/            # Sharding cluster setup
-│
-└── docker-compose.yml       # Multi-container orchestration
-```
+The app is at http://localhost:3000. Grafana is at http://localhost:5001, with the cluster's service and log dashboards. Sample accounts are in `database/seed/users.js`.
 
-
-
-## Monitoring & Observability
-
-The project includes comprehensive observability:
-
-1. **Distributed Tracing**: Track requests across all microservices
-2. **Centralized Logging**: Aggregate logs from all services
-3. **Metrics Collection**: Monitor service health and performance
-4. **Grafana Dashboards**: Visualize all telemetry data
-
-Access Grafana to view:
-- Service health metrics
-- Request traces
-- Error rates and latencies
-- Custom dashboards
-
-## Database Management
-
-### MongoDB Initialization
-
-The database is automatically initialized with the script in `mongodb/migration/init-db.js` when the container starts.
-
-### Sharding Setup
-
-For production deployment with sharding:
-
-```bash
-cd mongodb/sharding
-./setup-cluster.sh
-```
-
-Refer to the individual `docker-compose.yml` files in `pc_1`, `pc_2`, `pc_3`, `pc_4` directories for distributed sharding configuration.
-
-## Authentication Flow
-
-1. User registers/logs in through the frontend
-2. Auth service validates credentials
-3. JWT token is generated and stored client-side
-4. Token is included in subsequent requests
-5. Services validate tokens using shared secret
-
-## AI Chat Integration
-
-The AI chat feature uses:
-- **Gemini AI**: For natural language understanding and generation
-- **Model Context Protocol (MCP)**: For structured communication with backend services
-- **MCP Servers**: Event and Booking services expose MCP endpoints for AI queries
-
-## Screenshots
-
-<img width="1893" height="1066" alt="Screenshot 2026-02-10 085211" src="https://github.com/user-attachments/assets/0bda1612-95b6-4b95-9a83-e131f96b015b" />
-<img width="1906" height="1069" alt="Screenshot 2026-02-10 084500" src="https://github.com/user-attachments/assets/b5e2af7d-e3d3-4d94-bd2a-5904d8b5973d" />
-<img width="1903" height="1067" alt="Screenshot 2026-02-10 084610" src="https://github.com/user-attachments/assets/7b6dc3d1-18a0-46ff-925f-d2900de04ca7" />
-<img width="1908" height="1066" alt="Screenshot 2026-02-10 084713" src="https://github.com/user-attachments/assets/301b7871-75c4-438b-aebd-c8c6d454d746" />
-<img width="1899" height="1065" alt="Screenshot 2026-02-10 085020" src="https://github.com/user-attachments/assets/79e620e9-e73b-4297-bedd-3caceb4ebf46" />
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
----
-
-<p align="center">
-  Made with ❤️ by <a href="https://github.com/Artificed">Artificed</a>
-
-</p>
-
+MongoDB doesn't start on Linux kernels 6.19 to 7.0.13. If the `mongodb` container stops right away, update Docker Desktop, or OrbStack to 2.2.2 or newer.

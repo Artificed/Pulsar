@@ -1,0 +1,17 @@
+pluginManagement {
+    includeBuild 'build-logic'
+}
+
+dependencyResolutionManagement {
+    repositories {
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'pulsar-services'
+
+include 'contracts'
+include 'auth-service'
+include 'booking-service'
+include 'event-service'
+include 'user-service'
