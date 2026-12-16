@@ -282,7 +282,7 @@ export default function Register() {
                   </button>
                 </div>
                 <p id="password-rule" className="text-xs text-slate-500">
-                  8 to 72 characters with uppercase and lowercase letters, a number and a special character
+                  8 to 72 characters without spaces, with uppercase and lowercase letters, a number and a special character
                 </p>
               </div>
 
