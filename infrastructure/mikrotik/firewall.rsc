@@ -4,8 +4,8 @@ add list=clients address=192.168.20.0/24
 add list=clients address=192.168.50.0/24
 
 /ip firewall filter
-add chain=input action=drop src-address-list=login-blocked
-add chain=input action=jump jump-target=logins protocol=tcp dst-port=22,8291 connection-state=new
+add chain=input action=drop protocol=tcp dst-port=22,8291 src-address-list=login-blocked
+add chain=input action=jump jump-target=logins in-interface=ether4 protocol=tcp dst-port=22,8291 connection-state=new
 add chain=input action=accept connection-state=established,related,untracked
 add chain=input action=drop connection-state=invalid
 add chain=input action=accept protocol=icmp
