@@ -42,23 +42,27 @@ cluster_releases:
     values: cert-manager/values.yaml
   - name: istio-base
     namespace: istio-system
-    chart: oci://gcr.io/istio-release/charts/base
+    chart: base
+    repo: https://blob.istio.io/istio-release/charts
     version: 1.30.9
   - name: istiod
     namespace: istio-system
-    chart: oci://gcr.io/istio-release/charts/istiod
+    chart: istiod
+    repo: https://blob.istio.io/istio-release/charts
     version: 1.30.9
     values: istio/istiod.yaml
   - name: istio-cni
     namespace: istio-system
-    chart: oci://gcr.io/istio-release/charts/cni
+    chart: cni
+    repo: https://blob.istio.io/istio-release/charts
     version: 1.30.9
     values: istio/cni.yaml
 
 service_releases:
   - name: istio-ingressgateway
     namespace: istio-ingress
-    chart: oci://gcr.io/istio-release/charts/gateway
+    chart: gateway
+    repo: https://blob.istio.io/istio-release/charts
     version: 1.30.9
     values: istio/gateway.yaml
   - name: kube-prometheus-stack
