@@ -24,7 +24,7 @@ const nebulaClouds = [
   { id: 5, x: "40%", y: "40%", width: "28vw", height: "2vw", rotation: 15, color: "pink", duration: 60, blur: 65, opacity: 12 },
 ];
 
-const LOCAL_PATH = /^\/(?![/\\])/;
+const EVENT_PAGE = /^\/event\/\w+$/;
 
 export default function Login() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -104,7 +104,7 @@ export default function Login() {
       if (response.payload && !response.error) {
         login(response.payload.accessToken, response.payload.refreshToken);
         const redirect = new URLSearchParams(window.location.search).get("redirect") ?? "/";
-        router.push(LOCAL_PATH.test(redirect) ? redirect : "/");
+        router.push(EVENT_PAGE.test(redirect) ? redirect : "/");
       } else {
         setError(response.error || "Invalid email or password. Please try again.");
       }
