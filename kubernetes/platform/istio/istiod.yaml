@@ -22,6 +22,7 @@ meshConfig:
       opentelemetry:
         service: otel-gateway.observability.svc.cluster.local
         port: 4317
+        serviceAttributeEnrichment: OTEL_SEMANTIC_CONVENTIONS
 
 global:
   hub: docker.io/istio
