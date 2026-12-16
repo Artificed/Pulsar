@@ -17,6 +17,8 @@ meshConfig:
     retryOn: connect-failure,refused-stream
   outboundTrafficPolicy:
     mode: REGISTRY_ONLY
+  pathNormalization:
+    normalization: MERGE_SLASHES
   extensionProviders:
     - name: otel
       opentelemetry:
