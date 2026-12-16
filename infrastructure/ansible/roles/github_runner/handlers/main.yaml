@@ -1,0 +1,4 @@
+- name: Restart the runner
+  ansible.builtin.systemd_service:
+    name: "actions.runner.{{ github_repository | replace('/', '-') }}.{{ inventory_hostname }}.service"
+    state: restarted
