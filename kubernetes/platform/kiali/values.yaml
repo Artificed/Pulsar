@@ -3,8 +3,7 @@ auth:
 
 deployment:
   replicas: 1
-  accessible_namespaces:
-    - "**"
+  cluster_wide_access: true
 
 external_services:
   prometheus:
