@@ -2,6 +2,7 @@
 set -euo pipefail
 
 if [[ $GITHUB_REPOSITORY != "{{ github_repository }}" || $GITHUB_REF != refs/heads/main || ! $GITHUB_EVENT_NAME =~ ^(push|workflow_dispatch)$ ]]; then
-  echo "This runner only takes deployments from the main branch of {{ github_repository }}." >&2
+  logger --stderr --tag github-runner "Refused $GITHUB_EVENT_NAME run $GITHUB_RUN_ID of $GITHUB_REPOSITORY ($GITHUB_REF)."
+  pkill --signal KILL --uid "$(id --user)" --exact Runner.Worker
   exit 1
 fi
