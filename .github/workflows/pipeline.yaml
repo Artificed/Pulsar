@@ -44,27 +44,27 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      infrastructure: ${{ steps.filter.outputs.infrastructure }}
+      infrastructure: ${{ steps.previous.outputs.released == 'false' || steps.filter.outputs.infrastructure }}
       java: ${{ steps.select.outputs.java }}
-      manifests: ${{ steps.filter.outputs.manifests }}
+      manifests: ${{ steps.previous.outputs.released == 'false' || steps.filter.outputs.manifests }}
       services: ${{ steps.select.outputs.services }}
       web: ${{ steps.select.outputs.web }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - id: base
+      - id: previous
         if: github.event_name == 'push'
         env:
+          BEFORE: ${{ github.event.before }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow pipeline.yaml --branch main --event push \
-            --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
-          echo "sha=$sha" >>"$GITHUB_OUTPUT"
+          released=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow pipeline.yaml --branch main --event push \
+            --status success --limit 1 --json headSha --jq 'any(.headSha == env.BEFORE)')
+          echo "released=$released" >>"$GITHUB_OUTPUT"
 
       - id: filter
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
-          base: ${{ steps.base.outputs.sha }}
           filters: |
             shared: &shared
               - .dockerignore
@@ -103,7 +103,7 @@ jobs:
       - id: select
         env:
           CHANGED: ${{ steps.filter.outputs.changes }}
-          REQUESTED: ${{ inputs.service }}
+          REQUESTED: ${{ steps.previous.outputs.released == 'false' && 'all' || inputs.service }}
         run: |
           services=$(jq --compact-output --null-input --argjson changed "$CHANGED" --arg requested "$REQUESTED" '
             ["user-service", "event-service", "auth-service", "booking-service", "web"]
