@@ -26,12 +26,27 @@ ports:
   jaeger-thrift: *disabled
   jaeger-grpc: *disabled
   zipkin: *disabled
+  otlp-browser:
+    enabled: true
+    containerPort: 4319
+    servicePort: 4319
+    protocol: TCP
 
 config:
   receivers:
     jaeger: null
     zipkin: null
     prometheus: null
+    otlp/browser:
+      protocols:
+        http:
+          endpoint: ${env:MY_POD_IP}:4319
+  processors:
+    resource/browser:
+      attributes:
+        - key: service.name
+          value: frontend
+          action: upsert
   exporters:
     otlp_http/prometheus:
       endpoint: http://kube-prometheus-stack-prometheus.observability.svc.cluster.local:9090/api/v1/otlp
@@ -48,6 +63,15 @@ config:
           - otlp
         exporters:
           - otlp_grpc/tempo
+      traces/browser: &browser
+        receivers:
+          - otlp/browser
+        processors:
+          - memory_limiter
+          - resource/browser
+          - batch
+        exporters:
+          - otlp_grpc/tempo
       metrics:
         receivers:
           - otlp
@@ -56,5 +80,9 @@ config:
       logs:
         receivers:
           - otlp
+        exporters:
+          - otlp_http/loki
+      logs/browser:
+        <<: *browser
         exporters:
           - otlp_http/loki

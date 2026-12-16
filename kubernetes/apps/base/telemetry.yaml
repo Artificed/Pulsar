@@ -26,4 +26,4 @@ spec:
         - destination:
             host: otel-gateway.observability.svc.cluster.local
             port:
-              number: 4318
+              number: 4319
