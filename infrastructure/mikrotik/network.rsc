@@ -9,12 +9,14 @@ add bridge=servers interface=ether3
 /interface list
 add name=WAN
 add name=LAN
+add name=MANAGEMENT
 /interface list member
 add list=WAN interface=ether1
 add list=LAN interface=servers
 add list=LAN interface=ether4
 add list=LAN interface=ether5
 add list=LAN interface=wlan1
+add list=MANAGEMENT interface=ether4
 
 /ip address
 add address=192.168.100.1/24 interface=servers
