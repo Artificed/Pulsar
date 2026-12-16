@@ -14,7 +14,15 @@
     append: true
     shell: /bin/bash
 
-- name: Create the runner directories
+- name: Create the runner directory
+  ansible.builtin.file:
+    path: "{{ github_runner_directory }}"
+    state: directory
+    owner: "{{ github_runner_user }}"
+    group: "{{ github_runner_user }}"
+    mode: "0755"
+
+- name: Create the login directories
   ansible.builtin.file:
     path: "{{ item }}"
     state: directory
@@ -22,7 +30,6 @@
     group: "{{ github_runner_user }}"
     mode: "0700"
   loop:
-    - "{{ github_runner_directory }}"
     - "/home/{{ github_runner_user }}/.docker"
     - "/home/{{ github_runner_user }}/.kube"
 
