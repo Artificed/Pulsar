@@ -88,9 +88,14 @@ remove_canary() {
 }
 
 update_stable() {
+  local previous
+  previous=$(in_namespace get deployment "$service" \
+    --output 'jsonpath={.spec.template.spec.containers[?(@.name=="app")].image}')
   in_namespace set image "deployment/$service" "app=$image"
   if ! in_namespace rollout status "deployment/$service" --timeout 10m; then
-    in_namespace rollout undo "deployment/$service"
+    if [[ $previous != "$image" ]]; then
+      in_namespace rollout undo "deployment/$service"
+    fi
     return 1
   fi
 }
