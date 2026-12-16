@@ -4,7 +4,7 @@ ARG SERVICE
 WORKDIR /workspace/services
 COPY proto /workspace/proto
 COPY services ./
-RUN --mount=type=cache,target=/root/.gradle ./gradlew ":${SERVICE}:bootJar" --no-daemon
+RUN --mount=type=cache,target=/root/.gradle,sharing=locked ./gradlew ":${SERVICE}:bootJar" --no-daemon
 RUN java -Djarmode=tools -jar "${SERVICE}/build/libs/app.jar" extract --layers --launcher --destination /extracted
 
 FROM eclipse-temurin:25-jre-noble
