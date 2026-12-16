@@ -7,5 +7,6 @@ resources:
   - storage-class.yaml
   - certificates.yaml
   - gateway.yaml
+  - rate-limits.yaml
   - mesh.yaml
   - deployer.yaml

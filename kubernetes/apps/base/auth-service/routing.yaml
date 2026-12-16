@@ -10,6 +10,27 @@ spec:
   gateways:
     - istio-ingress/pulsar
   http:
+    - name: login
+      match:
+        - method:
+            exact: POST
+          uri:
+            regex: /auth/(login|register)
+      retries:
+        attempts: 0
+      route:
+        - destination:
+            host: auth-service
+            subset: stable
+            port:
+              number: 8080
+          weight: 100
+        - destination:
+            host: auth-service
+            subset: canary
+            port:
+              number: 8080
+          weight: 0
     - name: auth
       match:
         - method:
