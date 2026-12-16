@@ -32,11 +32,11 @@ frontend http
     default_backend ingress_http
 
 backend ingress_http
-    server ingress {{ ingress_address }}:80 check
+    server ingress {{ ingress_address }}:80 check send-proxy-v2
 
 frontend https
     bind :443
     default_backend ingress_https
 
 backend ingress_https
-    server ingress {{ ingress_address }}:443 check
+    server ingress {{ ingress_address }}:443 check send-proxy-v2

@@ -28,7 +28,7 @@ kubectl --namespace pulsar rollout undo deployment/event-service
 
 ## Open the dashboards
 
-Grafana is at https://grafana.pulsar.local. Kiali and Hubble need a port forward.
+Grafana is at https://grafana.pulsar.local, from inside the network only. Kiali and Hubble need a port forward.
 
 ```bash
 kubectl --namespace istio-system create token kiali
