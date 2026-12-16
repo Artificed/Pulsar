@@ -63,6 +63,8 @@ Run this on the Proxmox node that holds the VM, here `worker1`.
 
 ```bash
 ha-manager set vm:1041 --state disabled
+qm wait 1041
+qm set 1041 --protection 0
 qmrestore /mnt/pve/backup/dump/<backup file> 1041 --force --storage ceph-vm
 ha-manager set vm:1041 --state started
 ```
