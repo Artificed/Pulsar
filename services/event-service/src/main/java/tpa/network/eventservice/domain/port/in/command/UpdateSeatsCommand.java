@@ -5,6 +5,7 @@ public interface UpdateSeatsCommand {
 
     record UpdateSeatsRequest(
             String eventId,
+            String bookingId,
             int quantity
     ) { }
 

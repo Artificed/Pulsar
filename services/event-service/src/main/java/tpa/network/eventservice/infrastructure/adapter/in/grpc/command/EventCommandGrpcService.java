@@ -76,11 +76,12 @@ public class EventCommandGrpcService extends EventCommandServiceGrpc.EventComman
 
     @Override
     public void updateSeats(UpdateSeatsRequest request, StreamObserver<UpdateSeatsResponse> responseObserver) {
-        log.info("gRPC - Received updateSeats request for eventId: {}, quantity: {}", 
-                request.getEventId(), request.getQuantity());
+        log.info("gRPC - Received updateSeats request for eventId: {}, bookingId: {}, quantity: {}",
+                request.getEventId(), request.getBookingId(), request.getQuantity());
         
         var dto = new UpdateSeatsCommand.UpdateSeatsRequest(
                 request.getEventId(),
+                request.getBookingId(),
                 request.getQuantity()
         );
 
