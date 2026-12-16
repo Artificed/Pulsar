@@ -21,6 +21,7 @@ meshConfig:
         port: 4317
 
 global:
+  hub: docker.io/istio
   proxy:
     resources:
       requests:
