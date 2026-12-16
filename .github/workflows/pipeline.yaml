@@ -231,6 +231,12 @@ jobs:
             scripts/rollout.sh "$service" "registry.pulsar.local/pulsar/$service:$GITHUB_SHA" "$STRATEGY"
           done
 
+      - name: Check that every service is running
+        run: |
+          for service in auth-service booking-service event-service user-service web; do
+            kubectl --namespace pulsar rollout status "deployment/$service" --timeout 10m
+          done
+
       - name: Clean up unfinished rollouts
         if: failure() || cancelled()
         run: |
