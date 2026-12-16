@@ -96,6 +96,6 @@ docker compose up --build
 
 Before starting, fill in `MONGO_INITDB_ROOT_PASSWORD` and `JWT_SECRET` (at least 32 characters) in `.env`. The chat assistant also needs `GEMINI_API_KEY`.
 
-The app is at http://localhost:3000. Grafana is at http://localhost:5001, with the cluster's service and log dashboards. Sample accounts are in `database/seed/users.js`.
+The app is at http://localhost:3000. Grafana is at http://localhost:5001, with the cluster's service and log dashboards. Log in as `maya@example.com` with the password `Password12345!`, or register your own account.
 
 MongoDB doesn't start on Linux kernels 6.19 to 7.0.13. If the `mongodb` container stops right away, update Docker Desktop, or OrbStack to 2.2.2 or newer.
