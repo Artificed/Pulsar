@@ -52,7 +52,7 @@
 
     - name: Stop after the failed init
       ansible.builtin.fail:
-        msg: kubeadm failed on {{ inventory_hostname }}, see the task above
+        msg: "kubeadm failed on {{ inventory_hostname }}: {{ ansible_failed_result.stderr | default(ansible_failed_result.msg, true) }}"
 
 - name: Join the cluster
   when:
@@ -91,7 +91,7 @@
 
     - name: Stop after the failed join
       ansible.builtin.fail:
-        msg: kubeadm failed on {{ inventory_hostname }}, see the task above
+        msg: "kubeadm failed on {{ inventory_hostname }}: {{ ansible_failed_result.stderr | default(ansible_failed_result.msg, true) }}"
 
 - name: Create the kubectl directory
   ansible.builtin.file:
