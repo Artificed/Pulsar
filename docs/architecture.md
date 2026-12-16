@@ -54,7 +54,7 @@ MongoDB runs on the Percona operator with two shards and a config server, each a
 
 | Collection | Shard key |
 |---|---|
-| `pulsar_user_db.users` | `_id`, hashed |
+| `pulsar_user_db.users` | `email`, unique |
 | `pulsar_event_db.events` | `_id`, hashed |
 | `pulsar_booking_db.bookings` | `userId`, hashed |
 
