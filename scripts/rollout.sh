@@ -3,6 +3,7 @@ set -euo pipefail
 
 usage() {
   echo "usage: $0 <service> <image> [rolling|canary|blue-green]" >&2
+  echo "       $0 <service> reset" >&2
   exit 64
 }
 
@@ -13,6 +14,9 @@ fi
 service=$1
 image=$2
 strategy=${3:-rolling}
+if [[ $image == reset ]]; then
+  strategy=reset
+fi
 
 canary="$service-canary"
 namespace=pulsar
@@ -102,6 +106,7 @@ update_stable() {
 
 case $strategy in
   rolling)
+    remove_canary
     update_stable
     ;;
   canary)
@@ -119,6 +124,9 @@ case $strategy in
     set_canary_weight 100
     watch_canary
     update_stable
+    ;;
+  reset)
+    remove_canary
     ;;
   *)
     usage

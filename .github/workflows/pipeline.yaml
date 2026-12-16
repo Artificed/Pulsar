@@ -230,3 +230,12 @@ jobs:
           for service in $SERVICES; do
             scripts/rollout.sh "$service" "registry.pulsar.local/pulsar/$service:$GITHUB_SHA" "$STRATEGY"
           done
+
+      - name: Clean up unfinished rollouts
+        if: failure() || cancelled()
+        run: |
+          pkill --full scripts/rollout.sh || true
+          sleep 5
+          for service in $SERVICES; do
+            scripts/rollout.sh "$service" reset
+          done
