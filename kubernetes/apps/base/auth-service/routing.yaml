@@ -36,7 +36,7 @@ spec:
         - method:
             exact: POST
           uri:
-            prefix: /auth/
+            regex: /auth/(refresh|validate)
       retries:
         attempts: 0
       route:
