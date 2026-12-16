@@ -61,6 +61,14 @@ class SeatReservationTest {
     }
 
     @Test
+    void refusesSeatsForABookingThatWasAlreadyCancelled() {
+        assertThat(adapter.updateSeats(EVENT, BOOKING, -4)).contains(10);
+
+        assertThat(adapter.updateSeats(EVENT, BOOKING, 4)).isEmpty();
+        assertThat(seatsAvailable()).isEqualTo(10);
+    }
+
+    @Test
     void refusesMoreSeatsThanThereAre() {
         assertThat(adapter.updateSeats(EVENT, BOOKING, 11)).isEmpty();
         assertThat(seatsAvailable()).isEqualTo(10);
