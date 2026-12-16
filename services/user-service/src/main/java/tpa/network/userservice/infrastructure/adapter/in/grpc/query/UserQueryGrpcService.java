@@ -57,7 +57,7 @@ public class UserQueryGrpcService extends UserQueryServiceGrpc.UserQueryServiceI
 
     @Override
     public void getUserByEmail(GetUserByEmailRequest request, StreamObserver<GetUserByEmailResponse> responseObserver) {
-        log.info("gRPC - Received getUserByEmail request for email: {}", request.getEmail());
+        log.info("gRPC - Received getUserByEmail request");
         
         var user = getUserByEmailQuery.execute(
                 GetUserByEmailQuery.GetUserByEmailRequest.builder()
@@ -68,10 +68,10 @@ public class UserQueryGrpcService extends UserQueryServiceGrpc.UserQueryServiceI
         var responseBuilder = GetUserByEmailResponse.newBuilder();
         user.map(userGrpcMapper::toProto).ifPresentOrElse(
                 u -> {
-                    log.info("gRPC - Found user with email: {}", request.getEmail());
+                    log.info("gRPC - Found user");
                     responseBuilder.setUser(u);
                 },
-                () -> log.warn("gRPC - User not found with email: {}", request.getEmail())
+                () -> log.warn("gRPC - User not found")
         );
 
         responseObserver.onNext(responseBuilder.build());

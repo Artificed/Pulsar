@@ -25,7 +25,7 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request) {
-        log.info("REST - Received register request for email: {}", request.email());
+        log.info("REST - Received register request");
 
         var useCaseRequest = new RegisterUseCase.RegisterRequest(
                 request.username(),
@@ -43,7 +43,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
-        log.info("REST - Received login request for email: {}", request.email());
+        log.info("REST - Received login request");
 
         var useCaseRequest = new LoginUseCase.LoginRequest(request.email(), request.password());
         var result = loginUseCase.execute(useCaseRequest);

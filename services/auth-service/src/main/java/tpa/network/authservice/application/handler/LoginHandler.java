@@ -22,7 +22,7 @@ public class LoginHandler implements LoginUseCase {
 
     @Override
     public LoginResponse execute(LoginRequest request) {
-        log.info("Attempting login for email: {}", request.email());
+        log.info("Attempting login");
 
         var userOpt = userServicePort.getUserByEmail(request.email());
         var passwordHash = userOpt.map(UserServicePort.UserDto::passwordHash).orElse(UNKNOWN_USER_HASH);

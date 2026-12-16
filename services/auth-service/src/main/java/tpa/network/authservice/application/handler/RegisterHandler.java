@@ -18,14 +18,14 @@ public class RegisterHandler implements RegisterUseCase {
 
     @Override
     public RegisterResponse execute(RegisterRequest request) {
-        log.info("Attempting registration for email: {}", request.email());
+        log.info("Attempting registration");
 
         var password = new RawPassword(request.password());
 
         var existingUser = userServicePort.getUserByEmail(request.email());
         if (existingUser.isPresent()) {
-            log.warn("Registration failed - user already exists: {}", request.email());
-            throw new UserAlreadyExistsException("User already exists with email: " + request.email());
+            log.warn("Registration failed - user already exists");
+            throw new UserAlreadyExistsException("An account with this email already exists");
         }
 
         var passwordHash = passwordEncoderPort.encode(password.value());

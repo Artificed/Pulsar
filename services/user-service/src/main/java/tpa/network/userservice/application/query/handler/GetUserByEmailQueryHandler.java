@@ -19,14 +19,14 @@ public class GetUserByEmailQueryHandler implements GetUserByEmailQuery {
 
     @Override
     public Optional<UserReadModel> execute(GetUserByEmailRequest request) {
-        log.info("Executing GetUserByEmailQuery for email: {}", request.email());
+        log.info("Executing GetUserByEmailQuery");
 
         var user = queryRepository.findByEmail(request.email()).map(mapper::toReadModel);
 
         if (user.isPresent()) {
-            log.info("Found user with email: {}", request.email());
+            log.info("Found user");
         } else {
-            log.warn("User not found with email: {}", request.email());
+            log.warn("User not found");
         }
 
         return user;

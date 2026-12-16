@@ -26,7 +26,7 @@ public class UserServiceGrpcAdapter implements UserServicePort {
 
     @Override
     public Optional<UserDto> getUserByEmail(String email) {
-        log.debug("Calling user-service via gRPC to get user by email: {}", email);
+        log.debug("Calling user-service via gRPC to get user");
         
         try {
             var request = GetUserByEmailRequest.newBuilder()
@@ -36,12 +36,12 @@ public class UserServiceGrpcAdapter implements UserServicePort {
             var response = userQueryStub.getUserByEmail(request);
 
             if (!response.hasUser()) {
-                log.debug("User not found with email: {}", email);
+                log.debug("User not found");
                 return Optional.empty();
             }
 
             var user = response.getUser();
-            log.debug("User found with email: {}", email);
+            log.debug("User found");
             
             return Optional.of(new UserDto(
                     user.getId(),
@@ -86,7 +86,7 @@ public class UserServiceGrpcAdapter implements UserServicePort {
 
     @Override
     public String createUser(String username, String email, String passwordHash) {
-        log.debug("Calling user-service via gRPC to create user with email: {}", email);
+        log.debug("Calling user-service via gRPC to create user");
         
         try {
             var request = CreateUserRequest.newBuilder()
