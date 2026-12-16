@@ -80,9 +80,9 @@
     regexp: ^ACTIONS_RUNNER_HOOK_JOB_STARTED=
     line: "ACTIONS_RUNNER_HOOK_JOB_STARTED={{ github_runner_hooks_directory }}/check-job.sh"
     create: true
-    owner: root
+    owner: "{{ github_runner_user }}"
     group: "{{ github_runner_user }}"
-    mode: "0640"
+    mode: "0600"
   notify: Restart the runner
 
 - name: Install the runner service
