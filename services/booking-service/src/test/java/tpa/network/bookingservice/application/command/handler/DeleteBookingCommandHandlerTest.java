@@ -28,18 +28,18 @@ class DeleteBookingCommandHandlerTest {
     void givesTheSeatsBack() {
         var booking = Booking.create("alice", "event", 3);
         when(bookings.deleteByIdAndUserId("1", "alice")).thenReturn(Optional.of(booking));
-        when(events.updateSeats("event", -3)).thenReturn(new UpdateSeatsResult(true, 53, ""));
+        when(events.updateSeats("event", booking.getId().getValue(), -3)).thenReturn(new UpdateSeatsResult(true, 53, ""));
 
         assertThat(handler.execute(new DeleteBookingRequest("1", "alice"))).isEqualTo(booking.getId());
 
-        verify(events).updateSeats("event", -3);
+        verify(events).updateSeats("event", booking.getId().getValue(), -3);
     }
 
     @Test
     void keepsTheBookingWhenItsSeatsCannotBeReleased() {
         var booking = Booking.create("alice", "event", 3);
         when(bookings.deleteByIdAndUserId("1", "alice")).thenReturn(Optional.of(booking));
-        when(events.updateSeats("event", -3)).thenThrow(new ServiceUnavailableException("event-service", null));
+        when(events.updateSeats("event", booking.getId().getValue(), -3)).thenThrow(new ServiceUnavailableException("event-service", null));
 
         assertThatThrownBy(() -> handler.execute(new DeleteBookingRequest("1", "alice")))
                 .isInstanceOf(ServiceUnavailableException.class);

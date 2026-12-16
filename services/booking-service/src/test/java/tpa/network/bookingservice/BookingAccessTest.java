@@ -39,6 +39,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -127,7 +128,7 @@ class BookingAccessTest {
     @Test
     void cancelsOnlyTheCallersBookings() throws Exception {
         when(bookingCommands.deleteByIdAndUserId("1", "alice")).thenReturn(Optional.of(Booking.create("alice", "event", 2)));
-        when(events.updateSeats("event", -2)).thenReturn(new UpdateSeatsResult(true, 52, ""));
+        when(events.updateSeats(eq("event"), any(), eq(-2))).thenReturn(new UpdateSeatsResult(true, 52, ""));
         when(bookingCommands.deleteByIdAndUserId("2", "bob")).thenReturn(Optional.of(Booking.create("bob", "event", 2)));
 
         mvc.perform(delete("/bookings/1").header(AUTHORIZATION, ALICE)).andExpect(status().isOk());
@@ -186,7 +187,7 @@ class BookingAccessTest {
         var event = new EventReadModel("event", "Title", "", "", Instant.now().plus(Duration.ofDays(1)), 60, "", 0, 100, 50);
         when(users.existsById("alice")).thenReturn(true);
         when(events.getEventById("event")).thenReturn(Optional.of(event));
-        when(events.updateSeats("event", 2)).thenReturn(new UpdateSeatsResult(true, 48, ""));
+        when(events.updateSeats(eq("event"), any(), eq(2))).thenReturn(new UpdateSeatsResult(true, 48, ""));
         when(bookingCommands.insert(any())).thenAnswer(call -> call.getArgument(0));
     }
 
