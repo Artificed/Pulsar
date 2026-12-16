@@ -2,7 +2,9 @@ package tpa.network.eventservice.application.command.handler;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.bson.types.ObjectId;
 import org.springframework.stereotype.Service;
+import tpa.network.eventservice.domain.exception.InvalidBookingIdException;
 import tpa.network.eventservice.domain.port.in.command.UpdateSeatsCommand;
 import tpa.network.eventservice.domain.port.out.command.EventCommandRepositoryPort;
 
@@ -16,6 +18,10 @@ public class UpdateSeatsCommandHandler implements UpdateSeatsCommand {
     public UpdateSeatsResponse execute(UpdateSeatsRequest request) {
         log.info("Executing UpdateSeatsCommand for eventId: {}, bookingId: {}, quantity: {}",
                 request.eventId(), request.bookingId(), request.quantity());
+
+        if (!ObjectId.isValid(request.bookingId())) {
+            throw new InvalidBookingIdException();
+        }
 
         var result = commandRepository.updateSeats(request.eventId(), request.bookingId(), request.quantity());
         
