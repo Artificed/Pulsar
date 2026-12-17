@@ -6,7 +6,7 @@ const otherOrigins = [
   process.env.NEXT_PUBLIC_AUTH_SERVICE_URL,
   process.env.NEXT_PUBLIC_EVENT_SERVICE_URL,
   process.env.NEXT_PUBLIC_BOOKING_SERVICE_URL,
-  process.env.NEXT_PUBLIC_OTEL_COLLECTOR_URL,
+  process.env.NEXT_PUBLIC_OTEL_COLLECTOR_URL || "http://localhost:4318",
 ]
   .filter((url) => url?.startsWith("http"))
   .map((url) => new URL(url!).origin);
