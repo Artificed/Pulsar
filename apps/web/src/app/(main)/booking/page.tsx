@@ -218,6 +218,12 @@ export default function BookingsPage() {
             </div>
           </motion.div>
 
+          {cancelBookingMutation.error && (
+            <div role="alert" className="mb-4 p-3 rounded-lg bg-red-500/20 border border-red-500/30 text-red-400 text-sm">
+              {cancelBookingMutation.error.message}
+            </div>
+          )}
+
           {bookings.length === 0 ? (
             <EmptyBookings />
           ) : (
