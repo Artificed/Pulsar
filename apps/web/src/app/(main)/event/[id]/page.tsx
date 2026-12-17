@@ -7,7 +7,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import Navbar from "@/components/shared/navbar";
 import { eventService } from "@/features/event/api/event-service";
 import { bookingService } from "@/features/booking/api/booking-service";
-import { formatDate } from "@/components/events/constants";
+import { formatEventDate } from "@/lib/utils/format-date";
 import { CustomCursor, CursorTrail } from "@/components/home";
 import { FloatingChat } from "@/components/chat";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -153,7 +153,7 @@ export default function EventDetail() {
     );
   }
 
-  const formattedDate = formatDate(event.datetime);
+  const formattedDate = formatEventDate(event.datetime);
   const totalPrice = event.price * selectedSeats;
 
   return (
@@ -200,7 +200,7 @@ export default function EventDetail() {
                   {event.location}
                 </span>
                 <span>•</span>
-                <span>{formattedDate.date} {formattedDate.month}</span>
+                <span>{formattedDate.day} {formattedDate.month}</span>
                 <span>•</span>
                 <span>{formattedDate.time}</span>
                 <span>•</span>

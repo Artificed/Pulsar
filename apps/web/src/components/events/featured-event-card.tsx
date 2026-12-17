@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { Event } from "@/features/event/types/event";
-import { formatDate } from "./constants";
+import { formatEventDate } from "@/lib/utils/format-date";
 
 interface FeaturedEventCardProps {
   event: Event;
@@ -11,7 +11,7 @@ interface FeaturedEventCardProps {
 
 export default function FeaturedEventCard({ event }: FeaturedEventCardProps) {
   const router = useRouter();
-  const formattedDate = formatDate(event.datetime);
+  const formattedDate = formatEventDate(event.datetime);
   const isLowSeats = event.seatsAvailable <= 20;
 
   return (
@@ -120,7 +120,7 @@ export default function FeaturedEventCard({ event }: FeaturedEventCardProps) {
               className="bg-gradient-to-br from-white/20 to-white/5 backdrop-blur-md rounded-2xl p-4 border border-white/20 shadow-xl text-center"
               whileHover={{ scale: 1.05 }}
             >
-              <div className="text-4xl font-bold text-white leading-none">{formattedDate.date}</div>
+              <div className="text-4xl font-bold text-white leading-none">{formattedDate.day}</div>
               <div className="text-sm uppercase tracking-wider text-purple-300 font-medium mt-1">{formattedDate.month}</div>
               <div className="text-xs text-white/60 mt-2 border-t border-white/10 pt-2">{formattedDate.time}</div>
             </motion.div>
@@ -152,7 +152,7 @@ export default function FeaturedEventCard({ event }: FeaturedEventCardProps) {
               </svg>
               <span>{event.location}</span>
               <span className="text-white/40">•</span>
-              <span className="text-white/60">{formattedDate.day}</span>
+              <span className="text-white/60">{formattedDate.weekday}</span>
             </div>
 
             <h2 className="text-2xl md:text-4xl font-bold mb-3 leading-tight group-hover:text-purple-200 transition-colors">
