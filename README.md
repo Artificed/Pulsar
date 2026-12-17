@@ -68,7 +68,7 @@ The [setup guide](docs/setup.md) has every command. There's also an [architectur
 
 ## Run the checks
 
-The pipeline runs these too. They need Terraform, Ansible, kubectl, Helm, jq, yq, Java 25 and Node.js 24.
+The pipeline runs these too. They need Docker, Terraform, Ansible, kubectl, Helm, jq, yq, Java 25 and Node.js 24.
 
 ```bash
 (cd infrastructure/terraform/environments/production && terraform init -backend=false && terraform test)
@@ -94,8 +94,8 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Before starting, fill in `MONGO_INITDB_ROOT_PASSWORD` and `JWT_SECRET` (at least 32 characters) in `.env`. The chat assistant also needs `GEMINI_API_KEY`.
+Before starting, set `MONGO_INITDB_ROOT_PASSWORD` and `JWT_SECRET` in `.env`, each to the output of `openssl rand -hex 32`. The chat assistant also needs `GEMINI_API_KEY`. To change the database password later, run `docker compose down --volumes` first, which also deletes the local data.
 
-The app is at http://localhost:3000. Grafana is at http://localhost:5001, with the cluster's service and log dashboards. Sample accounts are in `database/seed/users.js`.
+The app is at http://localhost:3000. Grafana is at http://localhost:5001, with the cluster's service and log dashboards. Log in as `maya@example.com` with the password `Password12345!`, or register your own account.
 
 MongoDB doesn't start on Linux kernels 6.19 to 7.0.13. If the `mongodb` container stops right away, update Docker Desktop, or OrbStack to 2.2.2 or newer.

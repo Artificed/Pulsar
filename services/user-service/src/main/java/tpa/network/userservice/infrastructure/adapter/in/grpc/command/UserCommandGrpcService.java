@@ -16,8 +16,7 @@ public class UserCommandGrpcService extends UserCommandServiceGrpc.UserCommandSe
 
     @Override
     public void createUser(CreateUserRequest request, StreamObserver<CreateUserResponse> responseObserver) {
-        log.info("gRPC - Received createUser request for username: {}, email: {}", 
-                request.getUsername(), request.getEmail());
+        log.info("gRPC - Received createUser request");
         
         var dto = new CreateUserCommand.CreateUserRequest(
                 request.getUsername(), request.getEmail(),  request.getPassword()

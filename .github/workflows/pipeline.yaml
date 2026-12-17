@@ -30,9 +30,13 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 concurrency:
-  group: pipeline-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: true
+  group: pipeline-${{ github.ref }}
+  queue: max
 
 jobs:
   changes:
@@ -40,28 +44,41 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: read
       pull-requests: read
     outputs:
-      infrastructure: ${{ steps.filter.outputs.infrastructure }}
+      infrastructure: ${{ steps.previous.outputs.released == 'false' || steps.filter.outputs.infrastructure }}
       java: ${{ steps.select.outputs.java }}
-      manifests: ${{ steps.filter.outputs.manifests }}
+      manifests: ${{ steps.previous.outputs.released == 'false' || steps.filter.outputs.manifests }}
       services: ${{ steps.select.outputs.services }}
       web: ${{ steps.select.outputs.web }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - id: previous
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          released=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow pipeline.yaml --branch main --event push \
+            --status success --limit 1 --json headSha --jq 'any(.headSha == env.BEFORE)')
+          echo "released=$released" >>"$GITHUB_OUTPUT"
 
       - id: filter
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
           filters: |
             shared: &shared
+              - .dockerignore
               - proto/**
               - services/Dockerfile
               - services/build-logic/**
               - services/contracts/**
               - services/gradle/**
               - services/gradle.properties
+              - services/gradlew
               - services/settings.gradle
             auth-service:
               - *shared
@@ -90,7 +107,7 @@ jobs:
       - id: select
         env:
           CHANGED: ${{ steps.filter.outputs.changes }}
-          REQUESTED: ${{ inputs.service }}
+          REQUESTED: ${{ steps.previous.outputs.released == 'false' && 'all' || inputs.service }}
         run: |
           services=$(jq --compact-output --null-input --argjson changed "$CHANGED" --arg requested "$REQUESTED" '
             ["user-service", "event-service", "auth-service", "booking-service", "web"]
@@ -206,12 +223,27 @@ jobs:
       - self-hosted
       - pulsar
     timeout-minutes: 90
+    permissions:
+      actions: read
+      contents: read
     environment: production
     env:
       SERVICES: ${{ join(fromJSON(needs.changes.outputs.services), ' ') }}
-      STRATEGY: ${{ inputs.strategy || 'rolling' }}
+      STRATEGY: ${{ inputs.strategy || vars.ROLLOUT_STRATEGY || 'rolling' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Stop if something newer is already live
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          newest=$(curl --fail --silent --show-error --header "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/pipeline.yaml/runs?branch=main&event=push&status=success&per_page=1" |
+            jq '.workflow_runs[0].run_number // 0')
+          if ((newest > GITHUB_RUN_NUMBER)); then
+            echo "::error::Run $newest has already released a newer commit."
+            exit 1
+          fi
 
       - name: Build and push the images
         run: |
@@ -229,4 +261,19 @@ jobs:
         run: |
           for service in $SERVICES; do
             scripts/rollout.sh "$service" "registry.pulsar.local/pulsar/$service:$GITHUB_SHA" "$STRATEGY"
+          done
+
+      - name: Check that every service is running
+        run: |
+          for service in auth-service booking-service event-service user-service web; do
+            kubectl --namespace pulsar rollout status "deployment/$service" --timeout 10m
+          done
+
+      - name: Clean up unfinished rollouts
+        if: failure() || cancelled()
+        run: |
+          pkill --full scripts/rollout.sh || true
+          sleep 5
+          for service in $SERVICES; do
+            scripts/rollout.sh "$service" reset
           done

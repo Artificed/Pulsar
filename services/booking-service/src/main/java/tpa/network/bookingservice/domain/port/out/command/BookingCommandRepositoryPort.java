@@ -6,5 +6,6 @@ import java.util.Optional;
 
 public interface BookingCommandRepositoryPort {
     Booking insert(Booking booking);
-    Optional<Booking> deleteByIdAndUserId(String id, String userId);
+    Optional<Booking> findByIdAndUserId(String id, String userId);
+    void deleteByIdAndUserId(String id, String userId);
 }

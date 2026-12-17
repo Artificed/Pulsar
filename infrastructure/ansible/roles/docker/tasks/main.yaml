@@ -22,3 +22,6 @@
     name: docker
     state: started
     enabled: true
+
+- name: Apply the Docker configuration
+  ansible.builtin.meta: flush_handlers

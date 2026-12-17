@@ -1,5 +1,6 @@
 package tpa.network.authservice.infrastructure.adapter.in.rest;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -23,8 +24,8 @@ public class AuthController {
     private final ValidateTokenUseCase validateTokenUseCase;
 
     @PostMapping("/register")
-    public ResponseEntity<RegisterResponse> register(@RequestBody RegisterRequest request) {
-        log.info("REST - Received register request for email: {}", request.email());
+    public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request) {
+        log.info("REST - Received register request");
 
         var useCaseRequest = new RegisterUseCase.RegisterRequest(
                 request.username(),
@@ -41,8 +42,8 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
-        log.info("REST - Received login request for email: {}", request.email());
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+        log.info("REST - Received login request");
 
         var useCaseRequest = new LoginUseCase.LoginRequest(request.email(), request.password());
         var result = loginUseCase.execute(useCaseRequest);

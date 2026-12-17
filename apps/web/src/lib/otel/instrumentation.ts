@@ -48,10 +48,10 @@ export function initializeOtel() {
     url: `${otelCollectorUrl}/v1/logs`,
   });
 
-  const logProcessors = [new BatchLogRecordProcessor(logExporter)];
+  const logProcessors = [new BatchLogRecordProcessor({ exporter: logExporter })];
   
   if (process.env.NODE_ENV === 'development') {
-    logProcessors.push(new BatchLogRecordProcessor(new ConsoleLogRecordExporter()));
+    logProcessors.push(new BatchLogRecordProcessor({ exporter: new ConsoleLogRecordExporter() }));
   }
 
   loggerProvider = new LoggerProvider({

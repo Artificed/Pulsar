@@ -9,12 +9,14 @@ add bridge=servers interface=ether3
 /interface list
 add name=WAN
 add name=LAN
+add name=MANAGEMENT
 /interface list member
 add list=WAN interface=ether1
 add list=LAN interface=servers
 add list=LAN interface=ether4
 add list=LAN interface=ether5
 add list=LAN interface=wlan1
+add list=MANAGEMENT interface=ether4
 
 /ip address
 add address=192.168.100.1/24 interface=servers
@@ -37,7 +39,7 @@ add address=192.168.20.0/24 gateway=192.168.20.1 dns-server=192.168.20.1 domain=
 add address=192.168.50.0/24 gateway=192.168.50.1 dns-server=192.168.50.1 domain=pulsar.local
 
 /ip dns
-set servers=10.22.64.21,10.22.64.22 allow-remote-requests=yes
+set servers=1.1.1.1,9.9.9.9 allow-remote-requests=yes
 /ip dns static
 add name=app.pulsar.local address=192.168.100.20
 add name=grafana.pulsar.local address=192.168.100.20

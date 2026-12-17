@@ -2,7 +2,7 @@ package tpa.network.bookingservice.infrastructure.adapter.in.mcp.query;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springaicommunity.mcp.annotation.McpTool;
+import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.stereotype.Service;
 import tpa.network.bookingservice.domain.exception.BookingNotFoundException;
 import tpa.network.bookingservice.domain.port.in.query.GetBookingByIdQuery;

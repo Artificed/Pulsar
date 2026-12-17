@@ -13,7 +13,7 @@ class GlobalExceptionHandlerTest {
     void answers503WhenAnotherServiceIsDown() {
         var exception = new ServiceUnavailableException("event-service", Status.UNAVAILABLE.asRuntimeException());
 
-        var response = new GlobalExceptionHandler().handleServiceUnavailableException(exception);
+        var response = new GlobalExceptionHandler().handleServiceUnavailable(exception);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
     }

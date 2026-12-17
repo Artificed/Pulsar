@@ -5,6 +5,8 @@ import tpa.network.eventservice.domain.model.event.*;
 import tpa.network.eventservice.domain.model.shared.Id;
 import tpa.network.eventservice.infrastructure.adapter.out.persistence.mongodb.document.EventDocument;
 
+import java.util.Objects;
+
 @Component
 public class EventPersistenceMapper {
 
@@ -28,7 +30,7 @@ public class EventPersistenceMapper {
                 Id.fromString(eventDocument.getId()),
                 Title.fromString(eventDocument.getTitle()),
                 Description.fromString(eventDocument.getDescription()),
-                eventDocument.getImageUrl(),
+                Objects.requireNonNullElse(eventDocument.getImageUrl(), ""),
                 EventDateTime.reconstruct(eventDocument.getDatetime()),
                 eventDocument.getDurationMinutes(),
                 Location.fromString(eventDocument.getLocation()),

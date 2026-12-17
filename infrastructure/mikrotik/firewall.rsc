@@ -4,8 +4,8 @@ add list=clients address=192.168.20.0/24
 add list=clients address=192.168.50.0/24
 
 /ip firewall filter
-add chain=input action=drop src-address-list=login-blocked
-add chain=input action=jump jump-target=logins protocol=tcp dst-port=22,8291 connection-state=new
+add chain=input action=drop protocol=tcp dst-port=22,8291 src-address-list=login-blocked
+add chain=input action=jump jump-target=logins in-interface=ether4 protocol=tcp dst-port=22,8291 connection-state=new
 add chain=input action=accept connection-state=established,related,untracked
 add chain=input action=drop connection-state=invalid
 add chain=input action=accept protocol=icmp
@@ -36,8 +36,12 @@ set ssh address=192.168.10.0/24
 set winbox address=192.168.10.0/24
 set www address=192.168.10.0/24
 /ip neighbor discovery-settings
-set discover-interface-list=LAN
+set discover-interface-list=MANAGEMENT
 /tool mac-server
 set allowed-interface-list=none
 /tool mac-server mac-winbox
-set allowed-interface-list=LAN
+set allowed-interface-list=MANAGEMENT
+/tool bandwidth-server
+set enabled=no
+/ipv6 settings
+set disable-ipv6=yes

@@ -1,17 +1,25 @@
 const collections = [
-  ['pulsar_user_db.users', { _id: 'hashed' }],
-  ['pulsar_event_db.events', { _id: 'hashed' }],
-  ['pulsar_booking_db.bookings', { userId: 'hashed' }],
+  { namespace: 'pulsar_user_db.users', key: { email: 1 }, unique: true },
+  { namespace: 'pulsar_event_db.events', key: { _id: 'hashed' }, unique: false },
+  { namespace: 'pulsar_booking_db.bookings', key: { userId: 'hashed' }, unique: false },
 ];
 
-const sharded = new Set(
-  db.getSiblingDB('config').collections.find({}, { _id: 1 }).toArray().map(({ _id }) => _id),
+const sharded = new Map(
+  db
+    .getSiblingDB('config')
+    .collections.find()
+    .toArray()
+    .map(({ _id, key, unique }) => [_id, { key, unique: Boolean(unique) }]),
 );
 
-for (const [namespace, key] of collections) {
-  if (!sharded.has(namespace)) {
-    sh.shardCollection(namespace, key);
+for (const { namespace, key, unique } of collections) {
+  const current = sharded.get(namespace);
+
+  if (!current) {
+    sh.shardCollection(namespace, key, unique);
+  } else if (EJSON.stringify(current) !== EJSON.stringify({ key, unique })) {
+    throw new Error(
+      `${namespace} is sharded on ${EJSON.stringify(current)} and not on ${EJSON.stringify({ key, unique })}. Export it, drop it, run this script again and import it.`,
+    );
   }
 }
-
-db.getSiblingDB('pulsar_user_db').users.createIndex({ email: 1 });

@@ -17,3 +17,11 @@
       ansible.builtin.command: "{{ kubernetes_worker_join.stdout }} --node-name={{ inventory_hostname }}"
       changed_when: true
       no_log: true
+  rescue:
+    - name: Clean up the failed join
+      ansible.builtin.command: kubeadm reset --force
+      changed_when: true
+
+    - name: Stop after the failed join
+      ansible.builtin.fail:
+        msg: "kubeadm failed on {{ inventory_hostname }}: {{ ansible_failed_result.stderr | default(ansible_failed_result.msg, true) }}"

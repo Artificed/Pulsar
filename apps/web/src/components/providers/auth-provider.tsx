@@ -69,10 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     saveSession(accessToken, refreshToken);
     setUser(loggedInUser);
-    otelLog.info("User logged in successfully", {
-      userId: loggedInUser.userId,
-      username: loggedInUser.username
-    });
+    otelLog.info("User logged in successfully", { userId: loggedInUser.userId });
   };
 
   const logout = () => {

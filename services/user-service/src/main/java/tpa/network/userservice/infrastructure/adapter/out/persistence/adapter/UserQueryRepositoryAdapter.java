@@ -9,6 +9,7 @@ import tpa.network.userservice.infrastructure.adapter.out.persistence.mapper.Use
 import tpa.network.userservice.infrastructure.adapter.out.persistence.mongodb.repository.UserRepository;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -49,14 +50,14 @@ public class UserQueryRepositoryAdapter implements UserQueryRepositoryPort {
 
     @Override
     public Optional<User> findByEmail(String email) {
-        log.debug("Querying database for user with email: {}", email);
+        log.debug("Querying database for user");
         
-        var user = repository.findByEmail(email).map(mapper::toUser);
+        var user = repository.findByEmail(email.toLowerCase(Locale.ROOT)).map(mapper::toUser);
         
         if (user.isPresent()) {
-            log.debug("Found user in database with email: {}", email);
+            log.debug("Found user in database");
         } else {
-            log.debug("User not found in database with email: {}", email);
+            log.debug("User not found in database");
         }
         
         return user;

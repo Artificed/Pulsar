@@ -4,6 +4,7 @@ import { useRef, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useChat, Message } from '@/components/providers/chat-provider';
 import { getAccessToken } from '@/features/auth/session';
+import { MAX_HISTORY_MESSAGES } from '@/features/chat/limits';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
@@ -71,7 +72,7 @@ export default function FloatingChat() {
     setIsTyping(true);
 
     try {
-      const history = messages.slice(1).map((msg) => ({
+      const history = messages.slice(1).slice(-MAX_HISTORY_MESSAGES).map((msg) => ({
         role: msg.role,
         content: msg.content,
       }));

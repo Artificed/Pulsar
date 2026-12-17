@@ -10,6 +10,27 @@ spec:
   gateways:
     - istio-ingress/pulsar
   http:
+    - name: chat
+      match:
+        - method:
+            exact: POST
+          uri:
+            exact: /api/chat
+      retries:
+        attempts: 0
+      route:
+        - destination:
+            host: web
+            subset: stable
+            port:
+              number: 3000
+          weight: 100
+        - destination:
+            host: web
+            subset: canary
+            port:
+              number: 3000
+          weight: 0
     - name: web
       match:
         - uri:

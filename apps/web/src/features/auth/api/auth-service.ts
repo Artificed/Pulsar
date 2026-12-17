@@ -10,21 +10,21 @@ import { otelLog } from "@/lib/otel/instrumentation";
 const authClient = new ApiClient(config.AUTH_SERVICE_URL);
 
 const register = async (payload: RegisterRequest): Promise<ApiResponse<RegisterResponse>> => {
-  otelLog.info("Attempting registration for email: {}", { email: payload.email, username: payload.username });
+  otelLog.info("Attempting registration");
   const result = await authClient.post<RegisterResponse, RegisterRequest>("/auth/register", payload);
   if (result.error) {
-    otelLog.warn("Registration failed - {}", { email: payload.email, error: result.error });
+    otelLog.warn("Registration failed - {}", { error: result.error });
   } else {
-    otelLog.info("Registration successful for user: {}", { username: payload.username });
+    otelLog.info("Registration successful");
   }
   return result;
 }
 
 const login = async (payload: LoginRequest): Promise<ApiResponse<LoginResponse>> => {
-  otelLog.info("Attempting login for email: {}", { email: payload.email });
+  otelLog.info("Attempting login");
   const result = await authClient.post<LoginResponse, LoginRequest>("/auth/login", payload);
   if (result.error) {
-    otelLog.warn("Login failed - {}", { email: payload.email, error: result.error });
+    otelLog.warn("Login failed - {}", { error: result.error });
   } else {
     otelLog.info("Login successful for user");
   }

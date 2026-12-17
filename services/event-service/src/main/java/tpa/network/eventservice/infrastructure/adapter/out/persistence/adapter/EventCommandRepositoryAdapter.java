@@ -2,10 +2,15 @@ package tpa.network.eventservice.infrastructure.adapter.out.persistence.adapter;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.AggregationUpdate;
+import org.springframework.data.mongodb.core.aggregation.ArithmeticOperators;
+import org.springframework.data.mongodb.core.aggregation.ConditionalOperators;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.data.mongodb.core.query.UpdateDefinition;
 import org.springframework.stereotype.Repository;
 import tpa.network.eventservice.domain.model.event.Event;
 import tpa.network.eventservice.domain.model.shared.Id;
@@ -46,23 +51,35 @@ public class EventCommandRepositoryAdapter implements EventCommandRepositoryPort
     }
 
     @Override
-    public Optional<Integer> decrementSeatsAvailable(String eventId, int quantity) {
-        log.debug("Decrementing seats available for event {} by {}", eventId, quantity);
-        
-        Query query = new Query(Criteria.where("_id").is(eventId)
-                .and("seatsAvailable").gte(quantity));
-        
-        Update update = new Update().inc("seatsAvailable", -quantity);
-        
-        var result = mongoTemplate.findAndModify(query, update, EventDocument.class);
-        
-        if (result != null) {
-            int newSeatsAvailable = result.getSeatsAvailable() - quantity;
-            log.debug("Successfully decremented seats. New available: {}", newSeatsAvailable);
-            return Optional.of(newSeatsAvailable);
-        }
-        
-        log.warn("Failed to decrement seats for event {}", eventId);
-        return Optional.empty();
+    public Optional<Integer> updateSeats(String eventId, String bookingId, int quantity) {
+        log.debug("Taking {} seats of event {} for booking {}", quantity, eventId, bookingId);
+
+        var reservation = "reservations." + bookingId;
+        return quantity > 0 ? takeSeats(eventId, reservation, quantity) : giveSeatsBack(eventId, reservation);
+    }
+
+    private Optional<Integer> takeSeats(String eventId, String reservation, int quantity) {
+        var free = new Query(Criteria.where("_id").is(eventId)
+                .and("seatsAvailable").gte(quantity)
+                .and(reservation).exists(false));
+        var taken = new Query(Criteria.where("_id").is(eventId).and(reservation).gt(0));
+
+        return change(free, new Update().inc("seatsAvailable", -quantity).set(reservation, quantity))
+                .or(() -> Optional.ofNullable(mongoTemplate.findOne(taken, EventDocument.class))
+                        .map(EventDocument::getSeatsAvailable));
+    }
+
+    private Optional<Integer> giveSeatsBack(String eventId, String reservation) {
+        var held = ConditionalOperators.ifNull(reservation).then(0);
+
+        return change(new Query(Criteria.where("_id").is(eventId)), AggregationUpdate.update()
+                .set("seatsAvailable").toValue(ArithmeticOperators.valueOf("seatsAvailable").add(held))
+                .set(reservation).toValue(0));
+    }
+
+    private Optional<Integer> change(Query event, UpdateDefinition update) {
+        var options = FindAndModifyOptions.options().returnNew(true);
+        return Optional.ofNullable(mongoTemplate.findAndModify(event, update, options, EventDocument.class))
+                .map(EventDocument::getSeatsAvailable);
     }
 }
