@@ -110,7 +110,30 @@ sharding:
         memory: 512Mi
 
 backup:
-  enabled: false
+  enabled: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  storages:
+    s3:
+      type: s3
+      s3:
+        bucket: pulsar-mongodb-backups
+        region: ap-southeast-3
+        credentialsSecret: mongodb-backup-s3
+  tasks:
+    - name: nightly
+      enabled: true
+      schedule: "0 18 * * *"
+      storageName: s3
+      compressionType: gzip
+      retention:
+        type: count
+        count: 7
+        deleteFromStorage: true
 
 logcollector:
   enabled: false

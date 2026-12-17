@@ -50,7 +50,7 @@ When more than 1% of the canary's requests fail, all traffic goes back to the st
 
 ## Data
 
-MongoDB runs on the Percona operator with two shards and a config server, each a replica set of three, behind two mongos routers. Members of a replica set run on different workers.
+MongoDB runs on the Percona operator with two shards and a config server, each a replica set of three, behind two mongos routers. Members of a replica set run on different workers. A backup goes to S3 every night at 01:00, and the last seven are kept.
 
 | Collection | Shard key |
 |---|---|
