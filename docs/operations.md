@@ -2,7 +2,7 @@
 
 ## Deploy a service
 
-A push to `main` deploys the services it changed. The `ROLLOUT_STRATEGY` variable in the GitHub repository settings decides how: `rolling` (the default), `canary` or `blue-green`. To deploy a service again, run the Pipeline workflow from the Actions tab or the script itself:
+A push to `main` deploys the services it changed, or all of them when the run before it failed. The `ROLLOUT_STRATEGY` variable in the GitHub repository settings decides how: `rolling` (the default), `canary` or `blue-green`. To deploy a service again, run the Pipeline workflow from the Actions tab or the script itself:
 
 ```bash
 scripts/rollout.sh event-service registry.pulsar.local/pulsar/event-service:<commit> canary
