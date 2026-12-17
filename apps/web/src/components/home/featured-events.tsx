@@ -171,7 +171,7 @@ export default function FeaturedEvents() {
                 >
                   <div 
                     className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
-                    style={{ backgroundImage: `url(${event.imageUrl})` }}
+                    style={{ backgroundImage: event.imageUrl && `url(${event.imageUrl})` }}
                   />
                   
                   <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
