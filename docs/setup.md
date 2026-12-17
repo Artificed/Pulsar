@@ -7,8 +7,8 @@ You need:
 - A MikroTik router with five Ethernet ports, RouterOS 7.25 or newer and the `wireless` package, which names the Wi-Fi interface `wlan1`. It has to be connected to the internet on `ether1`.
 - A switch on `ether2` of the router, for the Proxmox machines and the storage server
 - Four machines with Proxmox VE 9, each with an Intel Haswell, AMD Zen or newer CPU, at least 32 GB of memory and a spare disk
-- An S3 bucket with versioning turned on, for the Terraform state
-- A storage server that all four Proxmox nodes can reach, for backups
+- Two S3 buckets, one with versioning turned on for the Terraform state and one for the MongoDB backups
+- A storage server that all four Proxmox nodes can reach, for the VM backups
 - Your own copy of this repository on GitHub
 - Terraform and Ansible on your own machine
 
@@ -112,7 +112,7 @@ ansible-galaxy collection install -r requirements.yaml
 cp vault.example.yaml inventory/production/group_vars/all/vault.yaml
 ```
 
-Set `github_repository` in `inventory/production/group_vars/all/main.yaml` to your repository. Fill in `vault.yaml`, then encrypt it.
+Set `github_repository` in `inventory/production/group_vars/all/main.yaml` to your repository, and put the name and region of the backup bucket in `kubernetes/mongodb/cluster.yaml`. Fill in `vault.yaml`, then encrypt it.
 
 | Value | How to get it |
 |---|---|
@@ -120,6 +120,7 @@ Set `github_repository` in `inventory/production/group_vars/all/main.yaml` to yo
 | Passwords and `vault_jwt_secret` | `openssl rand -hex 32` |
 | `vault_github_token` | Fine-grained GitHub token for this repository with write access to Administration |
 | `vault_gemini_api_key` | Google AI Studio |
+| `vault_mongodb_backup_s3` | Access key of an AWS user that can list, read, write and delete in the backup bucket |
 | `vault_smtp` | Your mail provider, with an app password for Gmail |
 
 ```bash

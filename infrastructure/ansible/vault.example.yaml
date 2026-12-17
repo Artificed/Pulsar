@@ -10,6 +10,15 @@ vault_mongodb_passwords:
   event-service: change-me
   migrations: change-me
   user-service: change-me
+vault_mongodb_system_passwords:
+  backup: change-me
+  clusterAdmin: change-me
+  clusterMonitor: change-me
+  databaseAdmin: change-me
+  userAdmin: change-me
+vault_mongodb_backup_s3:
+  access_key_id: change-me
+  secret_access_key: change-me
 
 vault_grafana_admin_password: change-me
 vault_alert_email_addresses:

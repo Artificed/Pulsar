@@ -57,6 +57,62 @@ kubectl --namespace mongodb delete job database-setup
 ansible-playbook site.yaml --ask-vault-pass --tags platform
 ```
 
+## Restore MongoDB
+
+List the backups and pick one that says `ready`.
+
+```bash
+kubectl --namespace mongodb get psmdb-backup
+```
+
+The restore replaces the data that's there now, and the app can't reach the database until it's done.
+
+```bash
+kubectl create --filename - <<EOF
+apiVersion: psmdb.percona.com/v1
+kind: PerconaServerMongoDBRestore
+metadata:
+  generateName: restore-
+  namespace: mongodb
+spec:
+  clusterName: pulsar
+  backupName: <backup name>
+EOF
+
+kubectl --namespace mongodb get psmdb-restore --watch
+```
+
+A rebuilt cluster doesn't list the old backups. Look up the name in the bucket, which is a date like `2026-12-17T18:00:00Z`, and replace the `backupName` line with the ones below. The MongoDB passwords in `vault.yaml` have to be the ones the old cluster had.
+
+```yaml
+  storageName: s3
+  backupSource:
+    type: logical
+    destination: s3://<bucket>/<name>
+```
+
+## Renew the cluster certificates
+
+The certificates that kubeadm makes last a year. Run this on a control plane to see when they expire:
+
+```bash
+sudo kubeadm certs check-expiration
+```
+
+Renew them on one control plane at a time, and wait until `kubectl get nodes` shows it as `Ready` before the next one.
+
+```bash
+sudo kubeadm certs renew all
+sudo reboot
+```
+
+Then run the Kubernetes part of the playbook and copy the new access file to your machine.
+
+```bash
+ansible-playbook site.yaml --ask-vault-pass --tags kubernetes
+scp pulsar@192.168.100.31:.kube/config ~/.kube/pulsar
+```
+
 ## Add a worker
 
 1. Add the VM to `virtual_machines` in `infrastructure/terraform/environments/production/locals.tf`.
