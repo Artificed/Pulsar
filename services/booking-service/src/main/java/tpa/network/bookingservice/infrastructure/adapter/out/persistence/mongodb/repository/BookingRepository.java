@@ -15,7 +15,7 @@ public interface BookingRepository extends MongoRepository<BookingDocument, Stri
 
     Optional<BookingDocument> findByIdAndUserId(String id, String userId);
 
-    Optional<BookingDocument> deleteByIdAndUserId(String id, String userId);
+    void deleteByIdAndUserId(String id, String userId);
 
     default BookingDocument updateBooking(BookingDocument booking) {
         assert booking.getId() != null;
