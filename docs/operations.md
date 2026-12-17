@@ -91,6 +91,28 @@ A rebuilt cluster doesn't list the old backups. Look up the name in the bucket, 
     destination: s3://<bucket>/<name>
 ```
 
+## Renew the cluster certificates
+
+The certificates that kubeadm makes last a year. Run this on a control plane to see when they expire:
+
+```bash
+sudo kubeadm certs check-expiration
+```
+
+Renew them on one control plane at a time, and wait until `kubectl get nodes` shows it as `Ready` before the next one.
+
+```bash
+sudo kubeadm certs renew all
+sudo reboot
+```
+
+Then run the Kubernetes part of the playbook and copy the new access file to your machine.
+
+```bash
+ansible-playbook site.yaml --ask-vault-pass --tags kubernetes
+scp pulsar@192.168.100.31:.kube/config ~/.kube/pulsar
+```
+
 ## Add a worker
 
 1. Add the VM to `virtual_machines` in `infrastructure/terraform/environments/production/locals.tf`.
