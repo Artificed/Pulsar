@@ -94,7 +94,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Before starting, fill in `MONGO_INITDB_ROOT_PASSWORD` and `JWT_SECRET` (at least 32 characters) in `.env`. The chat assistant also needs `GEMINI_API_KEY`.
+Before starting, set `MONGO_INITDB_ROOT_PASSWORD` and `JWT_SECRET` in `.env`, each to the output of `openssl rand -hex 32`. The chat assistant also needs `GEMINI_API_KEY`. To change the database password later, run `docker compose down --volumes` first, which also deletes the local data.
 
 The app is at http://localhost:3000. Grafana is at http://localhost:5001, with the cluster's service and log dashboards. Log in as `maya@example.com` with the password `Password12345!`, or register your own account.
 
