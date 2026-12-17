@@ -3,14 +3,14 @@ import { context, propagation, SpanStatusCode, trace } from '@opentelemetry/api'
 import { NextRequest, NextResponse } from 'next/server';
 import { AuthenticatedUser } from '@/features/auth/types/auth';
 import { ValidateTokenRequest, ValidateTokenResponse } from '@/features/auth/types/dtos/validate-token';
+import { MAX_HISTORY_MESSAGES, MAX_MESSAGE_LENGTH } from '@/features/chat/limits';
 import { openTools } from '@/features/chat/mcp';
 import { buildSystemPrompt } from '@/features/chat/prompt';
 
 const AUTH_SERVICE_URL = process.env.AUTH_SERVICE_URL || 'http://localhost:8081';
 
 const MODEL = 'gemini-3.8-flash';
-const MAX_MESSAGE_LENGTH = 2000;
-const MAX_HISTORY_MESSAGES = 20;
+const MAX_BODY_BYTES = 1_000_000;
 const MAX_TOOL_ROUNDS = 5;
 const ANSWER_TIMEOUT_MS = 50_000;
 
@@ -24,6 +24,25 @@ interface ChatMessage {
 interface ChatRequest {
   message: string;
   history: ChatMessage[];
+}
+
+async function readText(request: NextRequest): Promise<string | null> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of request.body ?? []) {
+    size += chunk.byteLength;
+    if (size > MAX_BODY_BYTES) return null;
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString();
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
 }
 
 function isChatRequest(body: unknown): body is ChatRequest {
@@ -103,7 +122,12 @@ async function answer({ message, history }: ChatRequest, apiKey: string, accessT
 }
 
 export async function POST(request: NextRequest) {
-  const body: unknown = await request.json().catch(() => null);
+  const text = await readText(request);
+  if (text === null) {
+    return NextResponse.json({ error: 'This chat is too long. Please reload the page to start a new one.' }, { status: 413 });
+  }
+
+  const body = parseJson(text);
   if (!isChatRequest(body)) {
     return NextResponse.json({ error: `Please send a message of up to ${MAX_MESSAGE_LENGTH} characters.` }, { status: 400 });
   }
