@@ -1,0 +1,16 @@
+- name: Stop the API server so that the kubelet starts it again
+  ansible.builtin.command: pkill --exact kube-apiserver
+  when: kubernetes_control_plane_admin.stat.exists
+  changed_when: true
+  listen: Restart the API server
+
+- name: Wait for the API server
+  ansible.builtin.uri:
+    url: "https://{{ ansible_host }}:6443/readyz"
+    ca_path: /etc/kubernetes/pki/ca.crt
+  when: kubernetes_control_plane_admin.stat.exists
+  register: kubernetes_control_plane_ready
+  until: kubernetes_control_plane_ready.status == 200
+  retries: 30
+  delay: 5
+  listen: Restart the API server

@@ -13,6 +13,7 @@
     owner: root
     group: root
     mode: "0600"
+  notify: Restart the API server
 
 - name: Write the encryption configuration
   ansible.builtin.template:
@@ -22,6 +23,7 @@
     group: root
     mode: "0600"
   no_log: true
+  notify: Restart the API server
 
 - name: Check whether this node has joined
   ansible.builtin.stat:
