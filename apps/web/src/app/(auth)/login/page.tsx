@@ -24,6 +24,8 @@ const nebulaClouds = [
   { id: 5, x: "40%", y: "40%", width: "28vw", height: "2vw", rotation: 15, color: "pink", duration: 60, blur: 65, opacity: 12 },
 ];
 
+const LOCAL_PATH = /^\/(?![/\\])/;
+
 export default function Login() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [email, setEmail] = useState("");
@@ -101,7 +103,8 @@ export default function Login() {
       
       if (response.payload && !response.error) {
         login(response.payload.accessToken, response.payload.refreshToken);
-        router.push("/");
+        const redirect = new URLSearchParams(window.location.search).get("redirect") ?? "/";
+        router.push(LOCAL_PATH.test(redirect) ? redirect : "/");
       } else {
         setError(response.error || "Invalid email or password. Please try again.");
       }
@@ -210,7 +213,7 @@ export default function Login() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-purple-500/50 focus:ring-2 focus:ring-purple-500/20 transition-all duration-200"
-                    placeholder="test@gmail.com"
+                    placeholder="you@example.com"
                     required
                   />
                 </div>
