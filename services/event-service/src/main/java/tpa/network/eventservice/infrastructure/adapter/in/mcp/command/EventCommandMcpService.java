@@ -2,7 +2,7 @@ package tpa.network.eventservice.infrastructure.adapter.in.mcp.command;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springaicommunity.mcp.annotation.McpTool;
+import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.stereotype.Service;
 import tpa.network.eventservice.domain.port.in.command.CreateEventCommand;
 import tpa.network.eventservice.domain.port.in.command.DeleteEventCommand;

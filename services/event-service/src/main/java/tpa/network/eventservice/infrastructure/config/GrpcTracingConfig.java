@@ -24,12 +24,12 @@ public class GrpcTracingConfig {
     @Bean
     @GrpcGlobalClientInterceptor
     public ClientInterceptor grpcClientInterceptor(GrpcTelemetry grpcTelemetry) {
-        return grpcTelemetry.newClientInterceptor();
+        return grpcTelemetry.createClientInterceptor();
     }
 
     @Bean
     @GrpcGlobalServerInterceptor
     public ServerInterceptor grpcServerInterceptor(GrpcTelemetry grpcTelemetry) {
-        return grpcTelemetry.newServerInterceptor();
+        return grpcTelemetry.createServerInterceptor();
     }
 }
