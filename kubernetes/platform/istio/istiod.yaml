@@ -12,13 +12,19 @@ meshConfig:
   accessLogFile: /dev/stdout
   accessLogEncoding: JSON
   enableTracing: true
+  defaultHttpRetryPolicy:
+    attempts: 2
+    retryOn: connect-failure,refused-stream
   outboundTrafficPolicy:
     mode: REGISTRY_ONLY
+  pathNormalization:
+    normalization: MERGE_SLASHES
   extensionProviders:
     - name: otel
       opentelemetry:
         service: otel-gateway.observability.svc.cluster.local
         port: 4317
+        serviceAttributeEnrichment: OTEL_SEMANTIC_CONVENTIONS
 
 global:
   hub: docker.io/istio

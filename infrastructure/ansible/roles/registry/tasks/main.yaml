@@ -37,6 +37,21 @@
   changed_when: false
   register: registry_request
 
+- name: Check for an existing certificate
+  ansible.builtin.stat:
+    path: "{{ internal_ca_directory }}/registry.crt"
+  delegate_to: "{{ groups['control_planes'][0] }}"
+  register: registry_existing
+
+- name: Check how long the certificate is still valid
+  community.crypto.x509_certificate_info:
+    path: "{{ internal_ca_directory }}/registry.crt"
+    valid_at:
+      renewal: +30d
+  delegate_to: "{{ groups['control_planes'][0] }}"
+  when: registry_existing.stat.exists
+  register: registry_validity
+
 - name: Sign the registry certificate
   community.crypto.x509_certificate:
     path: "{{ internal_ca_directory }}/registry.crt"
@@ -45,6 +60,7 @@
     ownca_path: "{{ internal_ca_directory }}/ca.crt"
     ownca_privatekey_path: "{{ internal_ca_directory }}/ca.key"
     ownca_not_after: +825d
+    force: "{{ registry_existing.stat.exists and not registry_validity.valid_at.renewal }}"
     mode: "0644"
   delegate_to: "{{ groups['control_planes'][0] }}"
 

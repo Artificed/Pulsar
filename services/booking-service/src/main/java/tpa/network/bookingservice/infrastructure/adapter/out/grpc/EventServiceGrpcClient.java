@@ -57,10 +57,11 @@ public class EventServiceGrpcClient implements EventServicePort {
     }
 
     @Override
-    public UpdateSeatsResult updateSeats(String eventId, int quantity) {
+    public UpdateSeatsResult updateSeats(String eventId, String bookingId, int quantity) {
         try {
             UpdateSeatsRequest request = UpdateSeatsRequest.newBuilder()
                     .setEventId(eventId)
+                    .setBookingId(bookingId)
                     .setQuantity(quantity)
                     .build();
 

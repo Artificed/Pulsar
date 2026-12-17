@@ -58,6 +58,33 @@
       changed_when: true
       no_log: true
 
+- name: Create the hooks directory
+  ansible.builtin.file:
+    path: "{{ github_runner_hooks_directory }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write the check for incoming jobs
+  ansible.builtin.template:
+    src: check-job.sh.j2
+    dest: "{{ github_runner_hooks_directory }}/check-job.sh"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Check every job before it starts
+  ansible.builtin.lineinfile:
+    path: "{{ github_runner_directory }}/.env"
+    regexp: ^ACTIONS_RUNNER_HOOK_JOB_STARTED=
+    line: "ACTIONS_RUNNER_HOOK_JOB_STARTED={{ github_runner_hooks_directory }}/check-job.sh"
+    create: true
+    owner: "{{ github_runner_user }}"
+    group: "{{ github_runner_user }}"
+    mode: "0600"
+  notify: Restart the runner
+
 - name: Install the runner service
   ansible.builtin.command:
     chdir: "{{ github_runner_directory }}"

@@ -73,6 +73,7 @@ message DeleteEventResponse {
 message UpdateSeatsRequest {
   string event_id = 1;
   int32 quantity = 2;
+  string booking_id = 3;
 }
 
 message UpdateSeatsResponse {

@@ -11,6 +11,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.Map;
 
 @Data
 @AllArgsConstructor
@@ -33,6 +34,7 @@ public class EventDocument implements Persistable<String> {
 
     private int capacity;
     private int seatsAvailable;
+    private Map<String, Integer> reservations;
 
     @CreatedDate
     private Instant createdAt;

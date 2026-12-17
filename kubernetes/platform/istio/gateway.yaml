@@ -1,3 +1,6 @@
+podAnnotations:
+  proxy.istio.io/config: '{"gatewayTopology": {"proxyProtocol": {}}}'
+
 service:
   type: LoadBalancer
   annotations:

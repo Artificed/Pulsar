@@ -101,20 +101,15 @@ export default function Register() {
       return;
     }
 
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters long.");
-      return;
-    }
-
     setIsLoading(true);
 
     try {
       const response = await authService.register({ username, email, password });
       
-      if (response.payload) {
-        router.push("/login");
+      if (response.error) {
+        setError(response.error);
       } else {
-        setError(response.error || "Registration failed. Please try again.");
+        router.push("/login");
       }
     } catch {
       setError("An unexpected error occurred. Please try again.");
@@ -262,6 +257,7 @@ export default function Register() {
                   <input
                     type={showPassword ? "text" : "password"}
                     id="password"
+                    aria-describedby="password-rule"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full pl-10 pr-12 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-purple-500/50 focus:ring-2 focus:ring-purple-500/20 transition-all duration-200"
@@ -285,6 +281,9 @@ export default function Register() {
                     )}
                   </button>
                 </div>
+                <p id="password-rule" className="text-xs text-slate-500">
+                  8 to 72 characters without spaces, with uppercase and lowercase letters, a number and a special character
+                </p>
               </div>
 
               <div className="space-y-2">

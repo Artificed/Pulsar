@@ -1,11 +1,14 @@
 package tpa.network.bookingservice.infrastructure.adapter.in.rest.exception;
 
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-
-import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import tpa.network.bookingservice.domain.exception.BookingNotFoundException;
 import tpa.network.bookingservice.domain.exception.EventAlreadyPassedException;
 import tpa.network.bookingservice.domain.exception.EventNotFoundException;
@@ -18,55 +21,59 @@ import tpa.network.bookingservice.domain.exception.UserNotFoundException;
 
 @Slf4j
 @RestControllerAdvice
-public class GlobalExceptionHandler {
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler({
             BookingNotFoundException.class,
-            UserNotFoundException.class,
-            EventNotFoundException.class
+            EventNotFoundException.class,
+            UserNotFoundException.class
     })
-    public ResponseEntity<ErrorResponse> handleNotFoundExceptions(RuntimeException e) {
-        log.error("Not found exception: {}", e.getMessage());
-        var error = ErrorResponse.of(e.getMessage(), HttpStatus.NOT_FOUND.value());
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+    public ResponseEntity<ErrorResponse> handleNotFound(RuntimeException e) {
+        return refuse(HttpStatus.NOT_FOUND, e);
     }
 
     @ExceptionHandler({
-            InvalidUserIdFormatException.class,
+            EventAlreadyPassedException.class,
             InvalidEventIdFormatException.class,
-            InvalidQuantityException.class
+            InvalidQuantityException.class,
+            InvalidUserIdFormatException.class
     })
-    public ResponseEntity<ErrorResponse> handleValidationExceptions(RuntimeException e) {
-        log.error("Validation exception: {}", e.getMessage());
-        var error = ErrorResponse.of(e.getMessage(), HttpStatus.BAD_REQUEST.value());
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+    public ResponseEntity<ErrorResponse> handleInvalidBooking(RuntimeException e) {
+        return refuse(HttpStatus.BAD_REQUEST, e);
     }
 
     @ExceptionHandler(InsufficientSeatsException.class)
-    public ResponseEntity<ErrorResponse> handleInsufficientSeatsException(InsufficientSeatsException e) {
-        log.error("Insufficient seats exception: {}", e.getMessage());
-        var error = ErrorResponse.of(e.getMessage(), HttpStatus.CONFLICT.value());
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
-    }
-
-    @ExceptionHandler(EventAlreadyPassedException.class)
-    public ResponseEntity<ErrorResponse> handleEventAlreadyPassedException(EventAlreadyPassedException e) {
-        log.error("Event already passed exception: {}", e.getMessage());
-        var error = ErrorResponse.of(e.getMessage(), HttpStatus.BAD_REQUEST.value());
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+    public ResponseEntity<ErrorResponse> handleInsufficientSeats(InsufficientSeatsException e) {
+        return refuse(HttpStatus.CONFLICT, e);
     }
 
     @ExceptionHandler(ServiceUnavailableException.class)
-    public ResponseEntity<ErrorResponse> handleServiceUnavailableException(ServiceUnavailableException e) {
+    public ResponseEntity<ErrorResponse> handleServiceUnavailable(ServiceUnavailableException e) {
         log.error("Service unavailable exception: {} ({})", e.getMessage(), e.getCause().getMessage());
-        var error = ErrorResponse.of(e.getMessage(), HttpStatus.SERVICE_UNAVAILABLE.value());
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(error);
+        return respond(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGenericException(Exception e) {
         log.error("Internal server error: {}", e.getMessage(), e);
-        var error = ErrorResponse.of("An internal error occurred: " + e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR.value());
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+        return respond(HttpStatus.INTERNAL_SERVER_ERROR, "An internal error occurred");
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(
+            Exception e, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request
+    ) {
+        var message = HttpStatus.valueOf(status.value()).getReasonPhrase();
+        log.warn("Request refused with {}: {}", status.value(), message);
+        return new ResponseEntity<>(ErrorResponse.of(message, status.value()), headers, status);
+    }
+
+    private ResponseEntity<ErrorResponse> refuse(HttpStatus status, RuntimeException e) {
+        log.warn("Request refused with {}: {}", status.value(), e.getMessage());
+        return respond(status, e.getMessage());
+    }
+
+    private static ResponseEntity<ErrorResponse> respond(HttpStatus status, String message) {
+        return ResponseEntity.status(status).body(ErrorResponse.of(message, status.value()));
     }
 }

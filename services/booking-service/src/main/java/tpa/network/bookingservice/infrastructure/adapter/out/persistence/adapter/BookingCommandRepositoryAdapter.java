@@ -27,9 +27,15 @@ public class BookingCommandRepositoryAdapter implements BookingCommandRepository
     }
 
     @Override
-    public Optional<Booking> deleteByIdAndUserId(String id, String userId) {
-        log.debug("Deleting booking from database with id: {}", id);
-        return repository.deleteByIdAndUserId(id, userId)
+    public Optional<Booking> findByIdAndUserId(String id, String userId) {
+        log.debug("Finding booking in database with id: {}", id);
+        return repository.findByIdAndUserId(id, userId)
                 .map(mapper::toBooking);
+    }
+
+    @Override
+    public void deleteByIdAndUserId(String id, String userId) {
+        log.debug("Deleting booking from database with id: {}", id);
+        repository.deleteByIdAndUserId(id, userId);
     }
 }

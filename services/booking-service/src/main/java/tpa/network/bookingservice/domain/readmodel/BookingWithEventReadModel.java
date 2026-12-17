@@ -1,6 +1,6 @@
 package tpa.network.bookingservice.domain.readmodel;
 
-import java.time.Instant;
+import java.time.OffsetDateTime;
 
 public record BookingWithEventReadModel(
         String id,
@@ -10,7 +10,7 @@ public record BookingWithEventReadModel(
         String eventTitle,
         String eventDescription,
         String eventImageUrl,
-        Instant eventDatetime,
+        OffsetDateTime eventDatetime,
         int eventDurationMinutes,
         String eventLocation,
         double eventPrice,

@@ -6,13 +6,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.devh.boot.grpc.server.service.GrpcService;
 import tpa.network.eventservice.*;
+import tpa.network.eventservice.domain.model.event.EventDateTime;
 import tpa.network.eventservice.domain.port.in.command.CreateEventCommand;
 import tpa.network.eventservice.domain.port.in.command.DeleteEventCommand;
 import tpa.network.eventservice.domain.port.in.command.UpdateSeatsCommand;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 
 @Slf4j
 @GrpcService
@@ -30,7 +30,7 @@ public class EventCommandGrpcService extends EventCommandServiceGrpc.EventComman
         Timestamp timestamp = request.getDatetime();
         LocalDateTime datetime = LocalDateTime.ofInstant(
                 Instant.ofEpochSecond(timestamp.getSeconds(), timestamp.getNanos()),
-                ZoneOffset.UTC
+                EventDateTime.VENUE_ZONE
         );
 
         var dto = new CreateEventCommand.CreateEventRequest(
@@ -76,11 +76,12 @@ public class EventCommandGrpcService extends EventCommandServiceGrpc.EventComman
 
     @Override
     public void updateSeats(UpdateSeatsRequest request, StreamObserver<UpdateSeatsResponse> responseObserver) {
-        log.info("gRPC - Received updateSeats request for eventId: {}, quantity: {}", 
-                request.getEventId(), request.getQuantity());
+        log.info("gRPC - Received updateSeats request for eventId: {}, bookingId: {}, quantity: {}",
+                request.getEventId(), request.getBookingId(), request.getQuantity());
         
         var dto = new UpdateSeatsCommand.UpdateSeatsRequest(
                 request.getEventId(),
+                request.getBookingId(),
                 request.getQuantity()
         );
 

@@ -2,7 +2,7 @@ package tpa.network.eventservice.infrastructure.adapter.in.mcp.query;
 
 import java.util.List;
 
-import org.springaicommunity.mcp.annotation.McpTool;
+import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;

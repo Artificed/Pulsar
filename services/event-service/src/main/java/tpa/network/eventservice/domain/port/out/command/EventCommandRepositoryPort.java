@@ -8,5 +8,5 @@ import java.util.Optional;
 public interface EventCommandRepositoryPort {
     Event insert(Event event);
     Id deleteById(String id);
-    Optional<Integer> decrementSeatsAvailable(String eventId, int quantity);
+    Optional<Integer> updateSeats(String eventId, String bookingId, int quantity);
 }

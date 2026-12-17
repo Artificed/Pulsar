@@ -10,5 +10,6 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
     implementation 'org.springframework.ai:spring-ai-starter-mcp-server-webmvc'
 
+    testImplementation 'io.grpc:grpc-inprocess'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 }

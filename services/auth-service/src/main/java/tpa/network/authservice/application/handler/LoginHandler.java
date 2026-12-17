@@ -4,7 +4,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import tpa.network.authservice.domain.exception.InvalidCredentialsException;
-import tpa.network.authservice.domain.exception.UserNotFoundException;
 import tpa.network.authservice.domain.model.shared.Id;
 import tpa.network.authservice.domain.port.in.LoginUseCase;
 import tpa.network.authservice.domain.port.out.PasswordEncoderPort;
@@ -15,27 +14,24 @@ import tpa.network.authservice.domain.port.out.UserServicePort;
 @Service
 @RequiredArgsConstructor
 public class LoginHandler implements LoginUseCase {
+    private static final String UNKNOWN_USER_HASH = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
+
     private final UserServicePort userServicePort;
     private final PasswordEncoderPort passwordEncoderPort;
     private final TokenServicePort tokenServicePort;
 
     @Override
     public LoginResponse execute(LoginRequest request) {
-        log.info("Attempting login for email: {}", request.email());
+        log.info("Attempting login");
 
         var userOpt = userServicePort.getUserByEmail(request.email());
-        if (userOpt.isEmpty()) {
-            log.warn("Login failed - user not found: {}", request.email());
-            throw new UserNotFoundException("User not found with email: " + request.email());
-        }
-
-        var user = userOpt.get();
-
-        if (!passwordEncoderPort.matches(request.password(), user.passwordHash())) {
-            log.warn("Login failed - invalid credentials for email: {}", request.email());
+        var passwordHash = userOpt.map(UserServicePort.UserDto::passwordHash).orElse(UNKNOWN_USER_HASH);
+        var passwordMatches = passwordEncoderPort.matches(request.password(), passwordHash);
+        if (userOpt.isEmpty() || !passwordMatches) {
             throw new InvalidCredentialsException();
         }
 
+        var user = userOpt.get();
         var userId = Id.fromString(user.id());
         var accessToken = tokenServicePort.generateAccessToken(userId, user.username(), user.email());
         var refreshToken = tokenServicePort.generateRefreshToken(userId);

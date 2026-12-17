@@ -20,10 +20,10 @@ public class CreateUserCommandHandler implements CreateUserCommand {
 
     @Override
     public Id execute(CreateUserRequest request) {
-        log.info("Executing CreateUserCommand for email: {}", request.email());
+        log.info("Executing CreateUserCommand");
         
         if (queryRepository.findByEmail(request.email()).isPresent()) {
-            log.warn("Failed to create user - email already taken: {}", request.email());
+            log.warn("Failed to create user - email already taken");
             throw new EmailTakenException();
         }
 

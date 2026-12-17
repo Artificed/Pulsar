@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import tpa.network.bookingservice.domain.exception.EventAlreadyPassedException;
 import tpa.network.bookingservice.domain.exception.EventNotFoundException;
 import tpa.network.bookingservice.domain.exception.InsufficientSeatsException;
+import tpa.network.bookingservice.domain.exception.ServiceUnavailableException;
 import tpa.network.bookingservice.domain.exception.UserNotFoundException;
 import tpa.network.bookingservice.domain.model.booking.Booking;
 import tpa.network.bookingservice.domain.model.shared.Id;
@@ -53,18 +54,41 @@ public class CreateBookingCommandHandler implements CreateBookingCommand {
             throw new EventAlreadyPassedException(request.eventId());
         }
 
-        var updateResult = eventServicePort.updateSeats(request.eventId(), request.quantity());
-        if (!updateResult.success()) {
-            log.warn("Failed to reserve seats for event {}. Reason: {}", 
-                    request.eventId(), updateResult.errorMessage());
-            throw new InsufficientSeatsException(request.eventId(), request.quantity());
+        try {
+            reserveSeats(booking);
+            commandRepository.insert(booking);
+        } catch (InsufficientSeatsException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            releaseSeats(booking);
+            throw e;
         }
-        
-        log.info("Successfully reserved {} seats for event {}. Remaining seats: {}", 
-                request.quantity(), request.eventId(), updateResult.seatsAvailable());
 
-        Booking savedBooking = commandRepository.insert(booking);
-        log.info("Successfully created booking with id: {}", savedBooking.getId().getValue());
-        return savedBooking.getId();
+        log.info("Successfully created booking with id: {}", booking.getId().getValue());
+        return booking.getId();
+    }
+
+    private void reserveSeats(Booking booking) {
+        var eventId = booking.getEventId().getValue();
+        var quantity = booking.getQuantity().getValue();
+
+        var result = eventServicePort.updateSeats(eventId, booking.getId().getValue(), quantity);
+        if (!result.success()) {
+            log.warn("Failed to reserve seats for event {}. Reason: {}", eventId, result.errorMessage());
+            throw new InsufficientSeatsException(eventId, quantity);
+        }
+        log.info("Successfully reserved {} seats for event {}. Remaining seats: {}", quantity, eventId, result.seatsAvailable());
+    }
+
+    private void releaseSeats(Booking booking) {
+        var eventId = booking.getEventId().getValue();
+        var quantity = booking.getQuantity().getValue();
+
+        try {
+            eventServicePort.updateSeats(eventId, booking.getId().getValue(), -quantity);
+            log.warn("Released {} seats of event {}, the booking couldn't be saved", quantity, eventId);
+        } catch (ServiceUnavailableException e) {
+            log.error("Couldn't release {} seats of event {} held for booking {}", quantity, eventId, booking.getId().getValue());
+        }
     }
 }

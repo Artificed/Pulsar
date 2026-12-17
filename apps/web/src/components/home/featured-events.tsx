@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { eventService } from "@/features/event/api/event-service";
 import { Event } from "@/features/event/types/event";
+import { formatEventDate } from "@/lib/utils/format-date";
 
 const shuffleArray = <T,>(array: T[]): T[] => {
   const shuffled = [...array];
@@ -13,16 +14,6 @@ const shuffleArray = <T,>(array: T[]): T[] => {
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
   return shuffled;
-};
-
-const formatDate = (dateString: string) => {
-  const date = new Date(dateString);
-  return {
-    day: date.toLocaleDateString('en-US', { weekday: 'short' }),
-    date: date.getDate(),
-    month: date.toLocaleDateString('en-US', { month: 'short' }),
-    time: date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
-  };
 };
 
 export default function FeaturedEvents() {
@@ -102,7 +93,7 @@ export default function FeaturedEvents() {
   }
 
   const activeEvent = featuredEvents[activeIndex];
-  const formattedDate = formatDate(activeEvent.datetime);
+  const formattedDate = formatEventDate(activeEvent.datetime);
 
   return (
     <section className="relative z-10 h-screen w-full snap-start flex flex-col items-center justify-center overflow-hidden">
@@ -147,7 +138,7 @@ export default function FeaturedEvents() {
         <AnimatePresence mode="popLayout">
           {featuredEvents.map((event, index) => {
             const style = getCardStyle(index);
-            const date = formatDate(event.datetime);
+            const date = formatEventDate(event.datetime);
             
             return (
               <motion.div
@@ -180,7 +171,7 @@ export default function FeaturedEvents() {
                 >
                   <div 
                     className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
-                    style={{ backgroundImage: `url(${event.imageUrl})` }}
+                    style={{ backgroundImage: event.imageUrl && `url(${event.imageUrl})` }}
                   />
                   
                   <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
@@ -204,7 +195,7 @@ export default function FeaturedEvents() {
                   
                   <div className="absolute top-4 right-4 bg-black/60 backdrop-blur-sm rounded-lg px-3 py-2 text-center">
                     <div className="text-purple-400 text-xs font-medium">{date.month}</div>
-                    <div className="text-white text-xl font-bold">{date.date}</div>
+                    <div className="text-white text-xl font-bold">{date.day}</div>
                   </div>
                   
                   <div className="absolute bottom-0 left-0 right-0 p-5">

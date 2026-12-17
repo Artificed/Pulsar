@@ -2,7 +2,7 @@
 
 ## Deploy a service
 
-A push to `main` deploys the services it changed as a rolling update. To pick a service or use another strategy, run the Pipeline workflow from the Actions tab, or run the script yourself:
+A push to `main` deploys the services it changed, or all of them when the run before it failed. The `ROLLOUT_STRATEGY` variable in the GitHub repository settings decides how: `rolling` (the default), `canary` or `blue-green`. To deploy a service again, run the Pipeline workflow from the Actions tab or the script itself:
 
 ```bash
 scripts/rollout.sh event-service registry.pulsar.local/pulsar/event-service:<commit> canary
@@ -14,6 +14,12 @@ scripts/rollout.sh event-service registry.pulsar.local/pulsar/event-service:<com
 | `WATCH_SECONDS` | `90` | How long each step runs before it's checked |
 | `MAX_ERROR_PERCENT` | `1` | Failed requests allowed before going back |
 
+A canary that gets no requests goes back too. To take an unfinished one down by hand:
+
+```bash
+scripts/rollout.sh event-service reset
+```
+
 To go back to the previous version after a rollout has finished:
 
 ```bash
@@ -22,7 +28,7 @@ kubectl --namespace pulsar rollout undo deployment/event-service
 
 ## Open the dashboards
 
-Grafana is at https://grafana.pulsar.local. Kiali and Hubble need a port forward.
+Grafana is at https://grafana.pulsar.local and only opens from the employee and server networks. Kiali and Hubble need a port forward.
 
 ```bash
 kubectl --namespace istio-system create token kiali
@@ -63,6 +69,8 @@ Run this on the Proxmox node that holds the VM, here `worker1`.
 
 ```bash
 ha-manager set vm:1041 --state disabled
+qm wait 1041
+qm set 1041 --protection 0
 qmrestore /mnt/pve/backup/dump/<backup file> 1041 --force --storage ceph-vm
 ha-manager set vm:1041 --state started
 ```

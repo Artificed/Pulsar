@@ -3,6 +3,7 @@ set -euo pipefail
 
 usage() {
   echo "usage: $0 <service> <image> [rolling|canary|blue-green]" >&2
+  echo "       $0 <service> reset" >&2
   exit 64
 }
 
@@ -13,6 +14,9 @@ fi
 service=$1
 image=$2
 strategy=${3:-rolling}
+if [[ $image == reset ]]; then
+  strategy=reset
+fi
 
 canary="$service-canary"
 namespace=pulsar
@@ -59,17 +63,22 @@ error_percent() {
   local requests query
   requests="istio_requests_total{reporter=\"destination\",destination_workload=\"$canary\",destination_workload_namespace=\"$namespace\""
   query="100 * (
-      (sum(rate($requests,response_code=~\"5..\"}[1m])) or vector(0))
-      + (sum(rate($requests,grpc_response_status=~\"2|13|14\"}[1m])) or vector(0))
-    ) / (sum(rate($requests}[1m])) > 0 or vector(1))"
+      (sum(rate($requests,response_code=~\"5..\"}[${watch_seconds}s])) or vector(0))
+      + (sum(rate($requests,grpc_response_status=~\"2|13|14\"}[${watch_seconds}s])) or vector(0))
+    ) / sum(rate($requests}[${watch_seconds}s]))"
   kubectl get --raw "$prometheus?query=$(jq -rn --arg query "$query" '$query | @uri')" |
-    jq --raw-output '.data.result[0].value[1]'
+    jq --raw-output '.data.result[0].value[1] // "NaN"'
 }
 
 watch_canary() {
   local percent
   sleep "$watch_seconds"
+  in_namespace rollout status "deployment/$canary" --timeout 10s
   percent=$(error_percent)
+  if [[ $percent == NaN ]]; then
+    echo "$service: no requests reached the canary, going back to the stable version" >&2
+    return 1
+  fi
   echo "$service: $percent% of canary requests failed"
   if ! jq --exit-status --null-input --argjson percent "$percent" --argjson limit "$max_error_percent" '$percent <= $limit' >/dev/null; then
     echo "$service: over the $max_error_percent% limit, going back to the stable version" >&2
@@ -83,15 +92,21 @@ remove_canary() {
 }
 
 update_stable() {
+  local previous
+  previous=$(in_namespace get deployment "$service" \
+    --output 'jsonpath={.spec.template.spec.containers[?(@.name=="app")].image}')
   in_namespace set image "deployment/$service" "app=$image"
   if ! in_namespace rollout status "deployment/$service" --timeout 10m; then
-    in_namespace rollout undo "deployment/$service"
+    if [[ $previous != "$image" ]]; then
+      in_namespace rollout undo "deployment/$service"
+    fi
     return 1
   fi
 }
 
 case $strategy in
   rolling)
+    remove_canary
     update_stable
     ;;
   canary)
@@ -109,6 +124,9 @@ case $strategy in
     set_canary_weight 100
     watch_canary
     update_stable
+    ;;
+  reset)
+    remove_canary
     ;;
   *)
     usage

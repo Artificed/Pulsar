@@ -7,7 +7,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import Navbar from "@/components/shared/navbar";
 import { eventService } from "@/features/event/api/event-service";
 import { bookingService } from "@/features/booking/api/booking-service";
-import { formatDate } from "@/components/events/constants";
+import { formatEventDate } from "@/lib/utils/format-date";
 import { CustomCursor, CursorTrail } from "@/components/home";
 import { FloatingChat } from "@/components/chat";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -87,6 +87,7 @@ export default function EventDetail() {
   });
 
   const isPastEvent = event ? new Date(event.datetime) < new Date() : false;
+  const isSoldOut = event ? event.seatsAvailable < 1 : false;
 
   const createBookingMutation = useMutation({
     mutationFn: async ({ eventId, quantity }: { eventId: string; quantity: number }) => {
@@ -153,7 +154,7 @@ export default function EventDetail() {
     );
   }
 
-  const formattedDate = formatDate(event.datetime);
+  const formattedDate = formatEventDate(event.datetime);
   const totalPrice = event.price * selectedSeats;
 
   return (
@@ -162,11 +163,13 @@ export default function EventDetail() {
       <MemoizedNavbar />
 
       <div className="absolute inset-0">
-        <img
-          src={event.imageUrl}
-          alt={event.title}
-          className="w-full h-full object-cover"
-        />
+        {event.imageUrl && (
+          <img
+            src={event.imageUrl}
+            alt={event.title}
+            className="w-full h-full object-cover"
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-black/30" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-transparent to-transparent" />
       </div>
@@ -200,7 +203,7 @@ export default function EventDetail() {
                   {event.location}
                 </span>
                 <span>•</span>
-                <span>{formattedDate.date} {formattedDate.month}</span>
+                <span>{formattedDate.day} {formattedDate.month}</span>
                 <span>•</span>
                 <span>{formattedDate.time}</span>
                 <span>•</span>
@@ -240,7 +243,7 @@ export default function EventDetail() {
                     </button>
                     <span className="text-2xl font-bold w-8 text-center">{selectedSeats}</span>
                     <button
-                      onClick={() => setSelectedSeats(Math.min(event.seatsAvailable, selectedSeats + 1))}
+                      onClick={() => setSelectedSeats(Math.max(1, Math.min(event.seatsAvailable, selectedSeats + 1)))}
                       className="w-10 h-10 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center transition-colors cursor-none"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -274,16 +277,16 @@ export default function EventDetail() {
                   className={`w-full py-4 rounded-xl font-semibold cursor-none flex items-center justify-center gap-2 ${
                     bookingSuccess
                       ? 'bg-green-600'
-                      : isPastEvent
+                      : isPastEvent || isSoldOut
                       ? 'bg-gray-600 cursor-not-allowed'
                       : createBookingMutation.isPending
                       ? 'bg-purple-600/50 cursor-not-allowed'
                       : 'bg-gradient-to-r from-purple-600 to-fuchsia-600'
                   } text-white`}
-                  whileHover={!createBookingMutation.isPending && !bookingSuccess && !isPastEvent ? { scale: 1.02 } : {}}
-                  whileTap={!createBookingMutation.isPending && !bookingSuccess && !isPastEvent ? { scale: 0.98 } : {}}
+                  whileHover={!createBookingMutation.isPending && !bookingSuccess && !isPastEvent && !isSoldOut ? { scale: 1.02 } : {}}
+                  whileTap={!createBookingMutation.isPending && !bookingSuccess && !isPastEvent && !isSoldOut ? { scale: 0.98 } : {}}
                   onClick={handleBookNow}
-                  disabled={createBookingMutation.isPending || bookingSuccess || isPastEvent}
+                  disabled={createBookingMutation.isPending || bookingSuccess || isPastEvent || isSoldOut}
                 >
                   {createBookingMutation.isPending ? (
                     <>
@@ -303,6 +306,8 @@ export default function EventDetail() {
                     </>
                   ) : isPastEvent ? (
                     'Event Has Ended'
+                  ) : isSoldOut ? (
+                    'Sold Out'
                   ) : !isAuthenticated ? (
                     'Sign In to Book'
                   ) : (

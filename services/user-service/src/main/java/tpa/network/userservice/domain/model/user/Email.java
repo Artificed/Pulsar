@@ -3,6 +3,7 @@ package tpa.network.userservice.domain.model.user;
 import lombok.Value;
 import tpa.network.userservice.domain.exception.InvalidEmailFormatException;
 
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 @Value
@@ -11,7 +12,7 @@ public class Email {
 
     public static Email fromString(String value) {
         validate(value);
-        return new Email(value);
+        return new Email(value.toLowerCase(Locale.ROOT));
     }
 
     private static final Pattern EMAIL_PATTERN = Pattern.compile(
@@ -25,7 +26,7 @@ public class Email {
         }
 
         if (!EMAIL_PATTERN.matcher(value).matches()) {
-            throw new InvalidEmailFormatException("Invalid email format: " + value);
+            throw new InvalidEmailFormatException("Invalid email format");
         }
     }
 }

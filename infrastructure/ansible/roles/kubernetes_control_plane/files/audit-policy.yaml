@@ -9,6 +9,11 @@ rules:
       - /livez*
       - /readyz*
       - /version
+  - level: Metadata
+    resources:
+      - group: ""
+        resources:
+          - secrets
   - level: None
     verbs:
       - get

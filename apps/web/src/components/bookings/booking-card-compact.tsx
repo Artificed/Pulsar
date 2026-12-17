@@ -3,21 +3,12 @@
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { BookingWithEvent } from "@/features/booking/types/booking-with-event";
+import { formatEventDate } from "@/lib/utils/format-date";
 
 interface BookingCardProps {
   booking: BookingWithEvent;
   index: number;
   onCancelBooking?: (bookingId: string) => void;
-}
-
-function formatEventDate(datetime: string) {
-  const date = new Date(datetime);
-  return {
-    day: date.getDate(),
-    month: date.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
-    time: date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
-    weekday: date.toLocaleDateString('en-US', { weekday: 'short' }),
-  };
 }
 
 function getTimeUntil(datetime: string) {
@@ -56,7 +47,7 @@ export default function BookingCardCompact({ booking, index, onCancelBooking }: 
             <div className="relative bg-gradient-to-br from-purple-500/20 via-purple-500/10 to-fuchsia-500/20 rounded-2xl p-3 border border-purple-500/20 shadow-lg shadow-purple-500/5 overflow-hidden w-full">
               <div className="absolute inset-0 bg-gradient-to-br from-purple-400/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
               <div className="relative">
-                <div className="text-xs text-purple-400/80 font-semibold tracking-wider">{dateInfo.month}</div>
+                <div className="text-xs text-purple-400/80 font-semibold tracking-wider uppercase">{dateInfo.month}</div>
                 <div className="text-3xl font-bold text-white leading-none my-1">{dateInfo.day}</div>
                 <div className="text-xs text-white/40">{dateInfo.weekday}</div>
               </div>

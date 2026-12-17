@@ -18,7 +18,8 @@ class RawPasswordTest {
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {"Abc1!", "password12345!", "PASSWORD12345!", "Password!!!!", "Password12345", "Pass word123!"})
+    @ValueSource(strings = {"Abc1!", "password12345!", "PASSWORD12345!", "Password!!!!", "Password12345", "Pass word123!",
+            "Password12345!éééééééééééééééééééééééééééééé"})
     void rejectsWeakPasswords(String value) {
         assertThatThrownBy(() -> new RawPassword(value)).isInstanceOf(InvalidPasswordException.class);
     }

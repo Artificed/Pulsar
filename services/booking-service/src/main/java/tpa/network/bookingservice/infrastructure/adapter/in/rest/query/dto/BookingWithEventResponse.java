@@ -1,6 +1,6 @@
 package tpa.network.bookingservice.infrastructure.adapter.in.rest.query.dto;
 
-import java.time.Instant;
+import java.time.OffsetDateTime;
 
 public record BookingWithEventResponse(
         String id,
@@ -10,7 +10,7 @@ public record BookingWithEventResponse(
         String eventTitle,
         String eventDescription,
         String eventImageUrl,
-        Instant eventDatetime,
+        OffsetDateTime eventDatetime,
         int eventDurationMinutes,
         String eventLocation,
         double eventPrice,

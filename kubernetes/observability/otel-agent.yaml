@@ -6,6 +6,7 @@ image:
 presets:
   logsCollection:
     enabled: true
+    storeCheckpoints: true
   kubeletMetrics:
     enabled: true
   kubernetesAttributes:
@@ -27,12 +28,15 @@ ports:
   jaeger-thrift: *disabled
   jaeger-grpc: *disabled
   zipkin: *disabled
+  otlp: *disabled
+  otlp-http: *disabled
 
 config:
   receivers:
     jaeger: null
     zipkin: null
     prometheus: null
+    otlp: null
     file_log:
       exclude:
         - /var/log/pods/observability_*/*/*.log
@@ -54,5 +58,7 @@ config:
         exporters:
           - otlp_http/prometheus
       logs:
+        receivers:
+          - file_log
         exporters:
           - otlp_http/loki

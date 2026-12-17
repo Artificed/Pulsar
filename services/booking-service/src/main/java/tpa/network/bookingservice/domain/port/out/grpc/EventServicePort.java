@@ -8,5 +8,5 @@ public interface EventServicePort {
     Optional<EventReadModel> getEventById(String eventId);
     
     record UpdateSeatsResult(boolean success, int seatsAvailable, String errorMessage) {}
-    UpdateSeatsResult updateSeats(String eventId, int quantity);
+    UpdateSeatsResult updateSeats(String eventId, String bookingId, int quantity);
 }
