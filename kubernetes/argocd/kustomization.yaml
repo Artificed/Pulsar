@@ -22,6 +22,7 @@ resources:
   - applications/otel-agent.yaml
   - applications/otel-gateway.yaml
   - applications/kiali.yaml
+  - applications/argo-rollouts.yaml
   - applications/psmdb-operator.yaml
   - applications/mongodb.yaml
   - applications/platform-resources.yaml
