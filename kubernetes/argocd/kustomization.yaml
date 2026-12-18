@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - projects.yaml
+  - root.yaml
+  - applications/prometheus-operator-crds.yaml
+  - applications/cilium.yaml
+  - applications/argocd.yaml
+  - applications/kubelet-csr-approver.yaml
+  - applications/metrics-server.yaml
+  - applications/metallb.yaml
+  - applications/longhorn.yaml
+  - applications/cert-manager.yaml
+  - applications/istio-base.yaml
+  - applications/istiod.yaml
+  - applications/istio-cni.yaml
+  - applications/istio-ingressgateway.yaml
+  - applications/kube-prometheus-stack.yaml
+  - applications/loki.yaml
+  - applications/tempo.yaml
+  - applications/otel-agent.yaml
+  - applications/otel-gateway.yaml
+  - applications/kiali.yaml
+  - applications/psmdb-operator.yaml
+  - applications/mongodb.yaml
+  - applications/platform-resources.yaml
+  - applications/observability-resources.yaml
+  - applications/mongodb-resources.yaml
+  - applications/pulsar.yaml

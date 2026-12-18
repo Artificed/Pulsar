@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: istio-ingressgateway
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  project: platform
+  sources:
+    - repoURL: https://blob.istio.io/istio-release/charts
+      chart: gateway
+      targetRevision: 1.32.1
+      helm:
+        releaseName: istio-ingressgateway
+        valueFiles:
+          - $values/kubernetes/platform/istio/gateway.yaml
+    - repoURL: https://github.com/Artificed/Pulsar.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: istio-ingress
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
