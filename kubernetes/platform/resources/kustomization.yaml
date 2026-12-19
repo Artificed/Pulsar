@@ -10,3 +10,4 @@ resources:
   - rate-limits.yaml
   - mesh.yaml
   - deployer.yaml
+  - argocd.yaml

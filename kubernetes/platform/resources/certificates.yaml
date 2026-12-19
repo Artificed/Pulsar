@@ -22,6 +22,7 @@ spec:
   dnsNames:
     - app.pulsar.local
     - grafana.pulsar.local
+    - argocd.pulsar.local
   issuerRef:
     kind: ClusterIssuer
     name: pulsar-ca
