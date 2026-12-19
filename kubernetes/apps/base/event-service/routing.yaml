@@ -23,13 +23,11 @@ spec:
       route:
         - destination:
             host: event-service
-            subset: stable
             port:
               number: 8080
           weight: 100
         - destination:
-            host: event-service
-            subset: canary
+            host: event-service-canary
             port:
               number: 8080
           weight: 0
@@ -52,13 +50,11 @@ spec:
       route:
         - destination:
             host: event-service
-            subset: stable
             port:
               number: 9090
           weight: 100
         - destination:
-            host: event-service
-            subset: canary
+            host: event-service-canary
             port:
               number: 9090
           weight: 0
@@ -66,13 +62,11 @@ spec:
       route:
         - destination:
             host: event-service
-            subset: stable
             port:
               number: 8080
           weight: 100
         - destination:
-            host: event-service
-            subset: canary
+            host: event-service-canary
             port:
               number: 8080
           weight: 0
@@ -91,10 +85,18 @@ spec:
       interval: 10s
       baseEjectionTime: 30s
       maxEjectionPercent: 50
-  subsets:
-    - name: stable
-      labels:
-        track: stable
-    - name: canary
-      labels:
-        track: canary
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: event-service-canary
+spec:
+  host: event-service-canary.pulsar.svc.cluster.local
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50

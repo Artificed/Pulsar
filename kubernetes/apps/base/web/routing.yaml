@@ -21,13 +21,11 @@ spec:
       route:
         - destination:
             host: web
-            subset: stable
             port:
               number: 3000
           weight: 100
         - destination:
-            host: web
-            subset: canary
+            host: web-canary
             port:
               number: 3000
           weight: 0
@@ -38,13 +36,11 @@ spec:
       route:
         - destination:
             host: web
-            subset: stable
             port:
               number: 3000
           weight: 100
         - destination:
-            host: web
-            subset: canary
+            host: web-canary
             port:
               number: 3000
           weight: 0
@@ -63,10 +59,18 @@ spec:
       interval: 10s
       baseEjectionTime: 30s
       maxEjectionPercent: 50
-  subsets:
-    - name: stable
-      labels:
-        track: stable
-    - name: canary
-      labels:
-        track: canary
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: web-canary
+spec:
+  host: web-canary.pulsar.svc.cluster.local
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50

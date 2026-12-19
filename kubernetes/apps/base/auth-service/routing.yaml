@@ -21,13 +21,11 @@ spec:
       route:
         - destination:
             host: auth-service
-            subset: stable
             port:
               number: 8080
           weight: 100
         - destination:
-            host: auth-service
-            subset: canary
+            host: auth-service-canary
             port:
               number: 8080
           weight: 0
@@ -42,13 +40,11 @@ spec:
       route:
         - destination:
             host: auth-service
-            subset: stable
             port:
               number: 8080
           weight: 100
         - destination:
-            host: auth-service
-            subset: canary
+            host: auth-service-canary
             port:
               number: 8080
           weight: 0
@@ -69,13 +65,11 @@ spec:
       route:
         - destination:
             host: auth-service
-            subset: stable
             port:
               number: 8080
           weight: 100
         - destination:
-            host: auth-service
-            subset: canary
+            host: auth-service-canary
             port:
               number: 8080
           weight: 0
@@ -94,10 +88,18 @@ spec:
       interval: 10s
       baseEjectionTime: 30s
       maxEjectionPercent: 50
-  subsets:
-    - name: stable
-      labels:
-        track: stable
-    - name: canary
-      labels:
-        track: canary
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: auth-service-canary
+spec:
+  host: auth-service-canary.pulsar.svc.cluster.local
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
