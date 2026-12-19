@@ -1,0 +1,32 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: web
+  labels:
+    app.kubernetes.io/name: web
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: web
+  strategy:
+    canary:
+      stableService: web
+      canaryService: web-canary
+      trafficRouting:
+        istio:
+          virtualServices:
+            - name: web
+              routes:
+                - chat
+                - web
+      analysis:
+        startingStep: 1
+        templates:
+          - templateName: error-rate
+        args:
+          - name: service
+            value: web-canary

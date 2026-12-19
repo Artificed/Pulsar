@@ -1,0 +1,31 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: user-service
+  labels:
+    app.kubernetes.io/name: user-service
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: user-service
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: user-service
+  strategy:
+    canary:
+      stableService: user-service
+      canaryService: user-service-canary
+      trafficRouting:
+        istio:
+          virtualServices:
+            - name: user-service
+              routes:
+                - grpc
+      analysis:
+        startingStep: 1
+        templates:
+          - templateName: error-rate
+        args:
+          - name: service
+            value: user-service-canary
