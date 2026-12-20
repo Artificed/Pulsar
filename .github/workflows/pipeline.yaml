@@ -137,7 +137,7 @@ jobs:
 
       - name: Render the manifests
         run: |
-          for directory in apps/overlays/production argocd mongodb/resources observability platform/resources; do
+          for directory in apps/overlays/production argocd mongodb/resources observability platform/resources policies; do
             kubectl kustomize "kubernetes/$directory" >/dev/null
           done
 
