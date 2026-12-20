@@ -67,7 +67,7 @@
   roles:
     - cluster_platform
 
-- name: Configure the deployment runner
+- name: Configure the build runner
   hosts: runners
   become: true
   tags: runner
