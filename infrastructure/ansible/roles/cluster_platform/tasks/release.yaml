@@ -1,29 +1,18 @@
-- name: "Install {{ item.name }}"
+- name: "Install {{ item.metadata.name }}"
   kubernetes.core.helm:
-    name: "{{ item.name }}"
-    chart_ref: "{{ item.chart }}"
-    chart_repo_url: "{{ item.repo }}"
-    chart_version: "{{ item.version }}"
-    release_namespace: "{{ item.namespace }}"
+    name: "{{ item.metadata.name }}"
+    chart_ref: "{{ cluster_platform_chart.chart }}"
+    chart_repo_url: "{{ cluster_platform_chart.repoURL }}"
+    chart_version: "{{ cluster_platform_chart.targetRevision }}"
+    release_namespace: "{{ item.spec.destination.namespace }}"
     create_namespace: true
-    values_files: "{{ [cluster_platform_directory ~ '/kubernetes/platform/' ~ item['values']] if 'values' in item else [] }}"
+    values_files: "{{ cluster_platform_values }}"
     timeout: 15m
     wait: true
+  delay: 20
   register: cluster_platform_release
-
-- name: "Retry {{ item.name }}"
-  ansible.builtin.command:
-    argv: "{{ cluster_platform_upgrade + (['--values', cluster_platform_directory ~ '/kubernetes/platform/' ~ item['values']] if 'values' in item else []) }}"
+  retries: 2
+  until: cluster_platform_release is succeeded
   vars:
-    cluster_platform_upgrade:
-      - helm
-      - upgrade
-      - "{{ item.name }}"
-      - "{{ item.chart }}"
-      - "--repo={{ item.repo }}"
-      - "--version={{ item.version }}"
-      - "--namespace={{ item.namespace }}"
-      - --timeout=15m
-      - --wait
-  changed_when: true
-  when: cluster_platform_release.status.status != 'deployed'
+    cluster_platform_chart: "{{ item.spec.sources[0] }}"
+    cluster_platform_values: "{{ item.spec.sources[0].helm.valueFiles | default([]) | map('replace', '$values', cluster_platform_directory) | list }}"

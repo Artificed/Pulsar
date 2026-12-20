@@ -1,9 +1,10 @@
 - name: Install Helm
   ansible.builtin.import_tasks: helm.yaml
 
-- name: Load the release list
-  ansible.builtin.include_vars:
-    file: "{{ cluster_platform_repository }}/kubernetes/platform/releases.yaml"
+- name: Read the applications Argo CD needs before it can start
+  ansible.builtin.set_fact:
+    cluster_platform_applications: "{{ cluster_platform_applications | default([]) + [lookup('ansible.builtin.file', cluster_platform_repository ~ '/kubernetes/argocd/applications/' ~ item ~ '.yaml') | from_yaml] }}"
+  loop: "{{ cluster_platform_bootstrap }}"
 
 - name: Copy the manifests
   ansible.builtin.copy:
@@ -35,11 +36,11 @@
       changed_when: cluster_platform_namespaces.stdout is search('created|configured')
       register: cluster_platform_namespaces
 
-    - name: Install the cluster services
+    - name: Install the network and Argo CD
       ansible.builtin.include_tasks: release.yaml
-      loop: "{{ cluster_releases }}"
+      loop: "{{ cluster_platform_applications }}"
       loop_control:
-        label: "{{ item.name }} {{ item.version }}"
+        label: "{{ item.metadata.name }} {{ item.spec.sources[0].targetRevision }}"
 
     - name: Create the secrets
       ansible.builtin.command:
@@ -49,31 +50,26 @@
       no_log: true
       register: cluster_platform_secrets
 
-    - name: Create the platform resources
-      ansible.builtin.command: kubectl apply --kustomize {{ cluster_platform_directory }}/kubernetes/platform/resources
-      changed_when: cluster_platform_resources.stdout is search('created|configured')
-      register: cluster_platform_resources
+    - name: Hand the cluster to Argo CD
+      ansible.builtin.command: >-
+        kubectl apply
+        --filename {{ cluster_platform_directory }}/kubernetes/argocd/projects.yaml
+        --filename {{ cluster_platform_directory }}/kubernetes/argocd/root.yaml
+      changed_when: cluster_platform_root.stdout is search('created|configured')
+      register: cluster_platform_root
 
-    - name: Install the ingress, monitoring and database services
-      ansible.builtin.include_tasks: release.yaml
-      loop: "{{ service_releases }}"
-      loop_control:
-        label: "{{ item.name }} {{ item.version }}"
-
-    - name: Create the dashboards, alerts and routes
-      ansible.builtin.command: kubectl apply --kustomize {{ cluster_platform_directory }}/kubernetes/observability
-      changed_when: cluster_platform_observability.stdout is search('created|configured')
-      register: cluster_platform_observability
-
-    - name: Wait for MongoDB
-      ansible.builtin.command: kubectl wait psmdb/pulsar --namespace mongodb --for jsonpath={.status.state}=ready --timeout 20m
+    - name: Wait for Argo CD to install the platform
+      ansible.builtin.command: >-
+        kubectl get application {{ cluster_platform_last_application }} --namespace argocd
+        --output jsonpath={.status.sync.status}/{.status.health.status}
       changed_when: false
+      delay: 30
+      failed_when: false
+      register: cluster_platform_sync
+      retries: 120
+      until: cluster_platform_sync.stdout == 'Synced/Healthy'
 
-    - name: Shard the collections and load the events
-      ansible.builtin.command: kubectl apply --kustomize {{ cluster_platform_directory }}/kubernetes/mongodb/resources
-      changed_when: cluster_platform_database.stdout is search('created|configured')
-      register: cluster_platform_database
-
-    - name: Wait for the database setup
-      ansible.builtin.command: kubectl wait job/database-setup --namespace mongodb --for condition=complete --timeout 10m
-      changed_when: false
+    - name: Stop when the platform did not come up
+      ansible.builtin.assert:
+        that: cluster_platform_sync.stdout == 'Synced/Healthy'
+        fail_msg: "{{ cluster_platform_last_application }} is {{ cluster_platform_sync.stdout | default('missing', true) }}"
