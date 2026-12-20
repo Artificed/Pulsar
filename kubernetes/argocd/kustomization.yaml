@@ -23,6 +23,7 @@ resources:
   - applications/otel-gateway.yaml
   - applications/kiali.yaml
   - applications/argo-rollouts.yaml
+  - applications/kyverno.yaml
   - applications/psmdb-operator.yaml
   - applications/mongodb.yaml
   - applications/platform-resources.yaml
