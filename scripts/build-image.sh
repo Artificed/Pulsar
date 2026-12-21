@@ -16,4 +16,5 @@ else
   docker build --build-arg "SERVICE=$service" --file "$repository/services/Dockerfile" --tag "$image" "$repository"
 fi
 
+"$repository/scripts/scan-image.sh" "$image"
 docker push "$image"

@@ -178,7 +178,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Build and push the images
+      - name: Build, scan and push the images
         run: |
           for service in $SERVICES; do
             scripts/build-image.sh "$service" "$(scripts/image-tag.sh "$service")"
