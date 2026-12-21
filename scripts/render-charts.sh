@@ -1,21 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-platform=$(cd "$(dirname "${BASH_SOURCE[0]}")/../kubernetes/platform" && pwd)
+repository=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
-yq --output-format json '.cluster_releases + .service_releases' "$platform/releases.yaml" |
-  jq --compact-output '.[]' |
-  while read -r release; do
-    field() { jq --raw-output ".$1 // empty" <<<"$release"; }
+for application in "$repository"/kubernetes/argocd/applications/*.yaml; do
+  chart=$(yq --output-format json '.spec.sources[0] // {}' "$application")
+  field() { jq --raw-output ".$1 // empty" <<<"$chart"; }
 
-    arguments=("$(field name)" "$(field chart)" --version "$(field version)" --namespace "$(field namespace)" --kube-version 1.36.8)
-    if [[ -n $(field repo) ]]; then
-      arguments+=(--repo "$(field repo)")
-    fi
-    if [[ -n $(field values) ]]; then
-      arguments+=(--values "$platform/$(field values)")
-    fi
+  if [[ -z $(field chart) ]]; then
+    continue
+  fi
 
-    helm template "${arguments[@]}" >/dev/null
-    echo "$(field name) $(field version)"
-  done
+  arguments=("$(field helm.releaseName)" "$(field chart)" --repo "$(field repoURL)" --version "$(field targetRevision)"
+    --namespace "$(yq '.spec.destination.namespace' "$application")" --kube-version 1.36.8)
+  while read -r values; do
+    arguments+=(--values "${values/\$values/$repository}")
+  done < <(jq --raw-output '.helm.valueFiles // [] | .[]' <<<"$chart")
+
+  helm template "${arguments[@]}" >/dev/null
+  echo "$(field helm.releaseName) $(field targetRevision)"
+done

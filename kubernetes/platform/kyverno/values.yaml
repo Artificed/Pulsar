@@ -1,0 +1,16 @@
+config:
+  preserve: false
+  webhookLabels:
+    app.kubernetes.io/managed-by: argocd
+  webhooks:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+            - pulsar
+
+admissionController:
+  replicas: 3
+  podDisruptionBudget:
+    enabled: true

@@ -1,0 +1,35 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: booking-service
+  labels:
+    app.kubernetes.io/name: booking-service
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: booking-service
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: booking-service
+  strategy:
+    canary:
+      stableService: booking-service
+      canaryService: booking-service-canary
+      trafficRouting:
+        istio:
+          virtualServices:
+            - name: booking-service
+              routes:
+                - create-booking
+                - bookings
+            - name: booking-service-internal
+              routes:
+                - http
+      analysis:
+        startingStep: 1
+        templates:
+          - templateName: error-rate
+        args:
+          - name: service
+            value: booking-service-canary

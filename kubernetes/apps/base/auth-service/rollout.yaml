@@ -1,0 +1,35 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: auth-service
+  labels:
+    app.kubernetes.io/name: auth-service
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: auth-service
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: auth-service
+  strategy:
+    canary:
+      stableService: auth-service
+      canaryService: auth-service-canary
+      trafficRouting:
+        istio:
+          virtualServices:
+            - name: auth-service
+              routes:
+                - login
+                - auth
+            - name: auth-service-internal
+              routes:
+                - http
+      analysis:
+        startingStep: 1
+        templates:
+          - templateName: error-rate
+        args:
+          - name: service
+            value: auth-service-canary

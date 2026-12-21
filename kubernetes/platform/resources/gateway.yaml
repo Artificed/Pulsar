@@ -16,6 +16,7 @@ spec:
       hosts:
         - pulsar/app.pulsar.local
         - observability/grafana.pulsar.local
+        - argocd/argocd.pulsar.local
     - port:
         number: 443
         name: https
@@ -27,11 +28,12 @@ spec:
       hosts:
         - pulsar/app.pulsar.local
         - observability/grafana.pulsar.local
+        - argocd/argocd.pulsar.local
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
-  name: grafana
+  name: internal-only
   namespace: istio-ingress
 spec:
   selector:
@@ -49,3 +51,5 @@ spec:
             hosts:
               - grafana.pulsar.local
               - grafana.pulsar.local:*
+              - argocd.pulsar.local
+              - argocd.pulsar.local:*

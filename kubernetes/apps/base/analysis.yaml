@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: error-rate
+spec:
+  args:
+    - name: service
+  metrics:
+    - name: error-rate
+      initialDelay: 60s
+      interval: 30s
+      failureLimit: 0
+      successCondition: result[0] <= 1
+      provider:
+        prometheus:
+          address: http://kube-prometheus-stack-prometheus.observability.svc.cluster.local:9090
+          query: |
+            100 * (
+              (sum(rate(istio_requests_total{reporter="source",destination_service_namespace="pulsar",destination_service_name="{{args.service}}",response_code=~"5.."}[90s])) or vector(0))
+              + (sum(rate(istio_requests_total{reporter="source",destination_service_namespace="pulsar",destination_service_name="{{args.service}}",grpc_response_status=~"2|13|14"}[90s])) or vector(0))
+            ) / sum(rate(istio_requests_total{reporter="source",destination_service_namespace="pulsar",destination_service_name="{{args.service}}"}[90s]))

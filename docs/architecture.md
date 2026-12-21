@@ -4,7 +4,7 @@
 
 ## Network
 
-The MikroTik router keeps servers, employees, guests and Wi-Fi on separate networks. Employees can reach the servers, while guests and Wi-Fi can only reach the app through the load balancers. From the internet, only ports 80 and 443 are forwarded, and the gateway refuses Grafana to everyone except employees and servers.
+The MikroTik router keeps servers, employees, guests and Wi-Fi on separate networks. Employees can reach the servers, while guests and Wi-Fi can only reach the app through the load balancers. From the internet, only ports 80 and 443 are forwarded, and the gateway refuses Grafana and Argo CD to everyone except employees and servers.
 
 SSH and WinBox are only open to the employee network, and a device that makes more than five login attempts in a minute is blocked for an hour. The router's web pages aren't counted, because loading one page opens several connections.
 
@@ -38,15 +38,21 @@ The only outside address the services can call is the Gemini API, and only from 
 
 Each gateway pod takes up to 10 logins or registrations, 20 chat messages and 120 batches of browser telemetry a minute from one address. Anything above that gets a 429.
 
-## Rollouts
+## Delivery
 
-Each service has a stable version and, during a rollout, a canary. Istio splits requests between them by weight, for traffic from outside and from other services.
+Argo CD installs everything on the cluster from this repository and puts back whatever gets changed by hand. A root application creates one application for each chart and each folder of manifests, in order: networking first, then storage, certificates and the mesh, then monitoring and MongoDB, and the services last. Ansible only installs Cilium and Argo CD, creates the secrets from the vault and hands over.
 
-- A rolling update replaces the pods of the stable version.
-- A canary gets 10%, 25% and then 50% of requests, and the stable version is updated if the canary stays healthy.
-- A blue-green rollout sends all requests to the new version at once, then updates the stable version behind it.
+The pipeline never touches the cluster. It builds an image for each service whose code changed, tags it with the commit that last changed that service and commits the tag, and Argo CD rolls out that commit.
 
-When more than 1% of the canary's requests fail, all traffic goes back to the stable version and the canary is removed.
+Each service is an Argo Rollouts canary. A new version gets 10%, 25% and then 50% of requests for 90 seconds each, with Istio splitting the traffic from outside and from other services between the stable and the canary version. Argo Rollouts reads the canary's error rate from Prometheus every 30 seconds, and when more than 1% of its requests fail, all traffic goes back to the stable version and the canary is removed.
+
+## Supply chain
+
+Trivy scans every image before it's pushed and stops the release when it finds a high or critical vulnerability that has a fix. It also scans the Terraform code, the Dockerfiles and the service manifests on every pull request.
+
+Kyverno refuses pods in the `pulsar` namespace whose images come from anywhere but the private registry, apart from the Istio sidecar. It also refuses images tagged `latest` and containers without CPU and memory requests and a memory limit.
+
+Renovate opens pull requests on Monday mornings for new chart, image, action and library versions that are at least a week old.
 
 ## Data
 

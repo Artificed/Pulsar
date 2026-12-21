@@ -9,4 +9,4 @@ resources:
   - gateway.yaml
   - rate-limits.yaml
   - mesh.yaml
-  - deployer.yaml
+  - argocd.yaml

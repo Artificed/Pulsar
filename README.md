@@ -10,19 +10,20 @@ A self-hosted Kubernetes platform on Proxmox, written as code from the router up
 |---|---|---|
 | Network | MikroTik | Keeps servers, employees, guests and Wi-Fi on separate networks, with a firewall, NAT, DNS, DHCP and bandwidth limits |
 | Virtual machines | Proxmox VE, Terraform | Spreads the VMs over four nodes, restarts them elsewhere when a node goes down and backs them up every night |
-| Servers | Ansible | Sets up the load balancers, registry, cluster and deployment runner |
+| Servers | Ansible | Sets up the load balancers, registry, cluster and build runner |
 | Load balancing | HAProxy, Keepalived, MetalLB | Shares one virtual IP between two load balancers, in front of the API servers and the ingress gateway |
 | Cluster | Kubernetes, containerd, Cilium, Longhorn, cert-manager | Runs three control planes and three workers with replicated storage |
 | Service mesh | Istio, Kiali | Encrypts traffic between services with mutual TLS and refuses calls a service doesn't need |
 | Database | MongoDB, Percona operator | Splits the data into two shards, each a replica set of three |
-| Delivery | GitHub Actions | Tests and builds the services that changed, then rolls them out |
+| Delivery | GitHub Actions, Argo CD, Argo Rollouts | Tests and builds the services that changed, then rolls them out from Git as canaries |
+| Security | Trivy, Kyverno, Renovate | Scans the images and the infrastructure code, refuses pods that break the rules and opens pull requests for new versions |
 | Monitoring | OpenTelemetry, Prometheus, Loki, Tempo, Grafana, Hubble | Collects logs, metrics and traces, and emails the team when a node runs hot or errors spike |
 
 ## How it works
 
 The router forwards web traffic to a virtual IP shared by two HAProxy servers, which pass it to the Istio ingress gateway. The gateway sends `/auth`, `/events` and `/bookings` to their services and everything else to the frontend. User records, event changes and the MCP endpoints can't be reached from outside.
 
-A push to `main` tests the services that changed. A runner inside the network then builds their images, pushes them to a private registry and updates the cluster. New versions can go out as a rolling update, a canary or a blue-green switch, and the last two go back to the old version when too many requests fail.
+Argo CD installs everything on the cluster from this repository and keeps it in sync. A push to `main` tests the services that changed, a runner inside the network builds their images, scans them with Trivy and pushes them to a private registry, and the pipeline commits the new image tags. Argo Rollouts then moves 10%, 25% and 50% of requests to the new version and goes back to the old one when too many fail.
 
 | When this goes down | This happens |
 |---|---|
@@ -45,13 +46,15 @@ In both screenshots, the event service was stopped for 40 seconds, which is wher
 |---|---|
 | `infrastructure/mikrotik` | Router network, firewall, Wi-Fi, bandwidth and backups |
 | `infrastructure/terraform` | Proxmox VMs, failover rules and nightly backups |
-| `infrastructure/ansible` | Servers, load balancers, registry, cluster and deployment runner |
-| `kubernetes/platform` | Networking, storage, certificates and the service mesh, with pinned chart versions |
+| `infrastructure/ansible` | Servers, load balancers, registry, cluster and build runner |
+| `kubernetes/argocd` | Argo CD and one application for each chart and folder below, with pinned chart versions |
+| `kubernetes/platform` | Networking, storage, certificates and the service mesh |
+| `kubernetes/policies` | Kyverno rules for the pods of the services |
 | `kubernetes/mongodb` | Sharded MongoDB cluster |
 | `kubernetes/observability` | Monitoring stack, dashboards and alerts |
-| `kubernetes/apps` | Deployments, autoscaling, routes and access rules |
-| `.github/workflows` | Tests and deployment |
-| `scripts` | Image builds, rollouts and chart rendering |
+| `kubernetes/apps` | Deployments, canary rollouts, autoscaling, routes and access rules |
+| `.github/workflows` | Tests, image builds and releases |
+| `scripts` | Image builds, image scans, image tags and chart rendering |
 | `database` | Sharding script and seed data |
 | `services`, `proto` | Auth, user, event and booking services and their gRPC contracts |
 | `apps/web` | Next.js frontend and the chat route |
@@ -61,10 +64,10 @@ In both screenshots, the event service was stopped for 40 seconds, which is wher
 1. Import the router scripts.
 2. Create the Proxmox cluster and its shared storage.
 3. Run `terraform apply` to create the VMs.
-4. Run `ansible-playbook site.yaml` to set up the servers, the cluster and everything on it.
-5. Turn on deployments in the GitHub settings. Every push to `main` then deploys the services it changed.
+4. Run `ansible-playbook site.yaml` to set up the servers and the cluster and start Argo CD, which installs everything else.
+5. Turn on deployments in the GitHub settings. Every push to `main` then releases the services it changed.
 
-The [setup guide](docs/setup.md) has every command. There's also an [architecture guide](docs/architecture.md), an [IP plan](docs/ip-plan.md) and an [operations guide](docs/operations.md) for deploying, scaling and restoring.
+The [setup guide](docs/setup.md) has every command. There's also an [architecture guide](docs/architecture.md), an [IP plan](docs/ip-plan.md) and an [operations guide](docs/operations.md) for releasing, scaling and restoring.
 
 ## Run the checks
 

@@ -22,3 +22,22 @@ spec:
       port: 9090
       targetPort: grpc
       appProtocol: grpc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: event-service-canary
+  labels:
+    app.kubernetes.io/name: event-service
+spec:
+  selector:
+    app.kubernetes.io/name: event-service
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      appProtocol: http
+    - name: grpc
+      port: 9090
+      targetPort: grpc
+      appProtocol: grpc

@@ -40,6 +40,7 @@
 |---|---|
 | app.pulsar.local | 192.168.100.20 |
 | grafana.pulsar.local | 192.168.100.20 |
+| argocd.pulsar.local | 192.168.100.20 |
 | registry.pulsar.local | 192.168.100.51 |
 
 The router answers these names and forwards everything else to 1.1.1.1 and 9.9.9.9.

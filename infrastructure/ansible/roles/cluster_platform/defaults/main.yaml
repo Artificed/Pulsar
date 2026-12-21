@@ -1,4 +1,9 @@
+cluster_platform_bootstrap:
+  - prometheus-operator-crds
+  - cilium
+  - argocd
 cluster_platform_directory: /opt/pulsar
 cluster_platform_helm_checksum: sha256:ceb5ab7ba9f8e973a79c23fe68b5932dbf4f943cb2de0679aaf54e68794a9ffd
 cluster_platform_helm_version: 3.22.2
+cluster_platform_last_application: mongodb-resources
 cluster_platform_repository: "{{ playbook_dir }}/../.."

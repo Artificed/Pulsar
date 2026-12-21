@@ -18,3 +18,18 @@ spec:
       port: 3000
       targetPort: http
       appProtocol: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-canary
+  labels:
+    app.kubernetes.io/name: web
+spec:
+  selector:
+    app.kubernetes.io/name: web
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      appProtocol: http

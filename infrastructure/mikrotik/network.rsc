@@ -43,6 +43,7 @@ set servers=1.1.1.1,9.9.9.9 allow-remote-requests=yes
 /ip dns static
 add name=app.pulsar.local address=192.168.100.20
 add name=grafana.pulsar.local address=192.168.100.20
+add name=argocd.pulsar.local address=192.168.100.20
 add name=registry.pulsar.local address=192.168.100.51
 
 /ip firewall nat
