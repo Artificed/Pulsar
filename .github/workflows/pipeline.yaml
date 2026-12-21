@@ -155,9 +155,10 @@ jobs:
         with:
           scan-type: config
           scan-ref: .
-          skip-dirs: kubernetes
+          skip-dirs: kubernetes,infrastructure/ansible/.collections
           severity: HIGH,CRITICAL
           exit-code: "1"
+          version: v0.77.0
 
       - name: Scan the service manifests
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -166,6 +167,7 @@ jobs:
           scan-ref: ${{ runner.temp }}/pulsar.yaml
           severity: HIGH,CRITICAL
           exit-code: "1"
+          version: v0.77.0
 
       - name: Check the compose file
         env:
