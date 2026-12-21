@@ -16,13 +16,14 @@ A self-hosted Kubernetes platform on Proxmox, written as code from the router up
 | Service mesh | Istio, Kiali | Encrypts traffic between services with mutual TLS and refuses calls a service doesn't need |
 | Database | MongoDB, Percona operator | Splits the data into two shards, each a replica set of three |
 | Delivery | GitHub Actions, Argo CD, Argo Rollouts | Tests and builds the services that changed, then rolls them out from Git as canaries |
+| Security | Trivy, Kyverno, Renovate | Scans the images and the infrastructure code, refuses pods that break the rules and opens pull requests for new versions |
 | Monitoring | OpenTelemetry, Prometheus, Loki, Tempo, Grafana, Hubble | Collects logs, metrics and traces, and emails the team when a node runs hot or errors spike |
 
 ## How it works
 
 The router forwards web traffic to a virtual IP shared by two HAProxy servers, which pass it to the Istio ingress gateway. The gateway sends `/auth`, `/events` and `/bookings` to their services and everything else to the frontend. User records, event changes and the MCP endpoints can't be reached from outside.
 
-Argo CD installs everything on the cluster from this repository and keeps it in sync. A push to `main` tests the services that changed, a runner inside the network builds their images and pushes them to a private registry, and the pipeline commits the new image tags. Argo Rollouts then moves 10%, 25% and 50% of requests to the new version and goes back to the old one when too many fail.
+Argo CD installs everything on the cluster from this repository and keeps it in sync. A push to `main` tests the services that changed, a runner inside the network builds their images, scans them with Trivy and pushes them to a private registry, and the pipeline commits the new image tags. Argo Rollouts then moves 10%, 25% and 50% of requests to the new version and goes back to the old one when too many fail.
 
 | When this goes down | This happens |
 |---|---|
@@ -48,11 +49,12 @@ In both screenshots, the event service was stopped for 40 seconds, which is wher
 | `infrastructure/ansible` | Servers, load balancers, registry, cluster and build runner |
 | `kubernetes/argocd` | Argo CD and one application for each chart and folder below, with pinned chart versions |
 | `kubernetes/platform` | Networking, storage, certificates and the service mesh |
+| `kubernetes/policies` | Kyverno rules for the pods of the services |
 | `kubernetes/mongodb` | Sharded MongoDB cluster |
 | `kubernetes/observability` | Monitoring stack, dashboards and alerts |
 | `kubernetes/apps` | Deployments, canary rollouts, autoscaling, routes and access rules |
 | `.github/workflows` | Tests, image builds and releases |
-| `scripts` | Image builds, image tags and chart rendering |
+| `scripts` | Image builds, image scans, image tags and chart rendering |
 | `database` | Sharding script and seed data |
 | `services`, `proto` | Auth, user, event and booking services and their gRPC contracts |
 | `apps/web` | Next.js frontend and the chat route |

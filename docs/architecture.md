@@ -46,6 +46,14 @@ The pipeline never touches the cluster. It builds an image for each service whos
 
 Each service is an Argo Rollouts canary. A new version gets 10%, 25% and then 50% of requests for 90 seconds each, with Istio splitting the traffic from outside and from other services between the stable and the canary version. Argo Rollouts reads the canary's error rate from Prometheus every 30 seconds, and when more than 1% of its requests fail, all traffic goes back to the stable version and the canary is removed.
 
+## Supply chain
+
+Trivy scans every image before it's pushed and stops the release when it finds a high or critical vulnerability that has a fix. It also scans the Terraform code, the Dockerfiles and the service manifests on every pull request.
+
+Kyverno refuses pods in the `pulsar` namespace whose images come from anywhere but the private registry, apart from the Istio sidecar. It also refuses images tagged `latest` and containers without CPU and memory requests and a memory limit.
+
+Renovate opens pull requests on Monday mornings for new chart, image, action and library versions that are at least a week old.
+
 ## Data
 
 MongoDB runs on the Percona operator with two shards and a config server, each a replica set of three, behind two mongos routers. Members of a replica set run on different workers. A backup goes to S3 every night at 01:00, and the last seven are kept.

@@ -144,6 +144,8 @@ The playbook can be run again at any time. To run one part of it, add one of the
 
 In the GitHub repository settings, under Secrets and variables, Actions, add a variable called `DEPLOY_ENABLED` set to `true`. Then run the Pipeline workflow from the Actions tab. It builds every image and commits their tags, and Argo CD starts the services. After that, every push to `main` releases the services it changed.
 
+To get version updates, install the Renovate app from the GitHub Marketplace on the repository. Its settings are in `renovate.json`.
+
 The pipeline pushes that commit to `main` as `github-actions[bot]`, so a branch protection rule on `main` has to let it through.
 
 ## 6. Check it

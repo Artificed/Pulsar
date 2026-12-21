@@ -20,6 +20,8 @@ git revert <commit>
 git push
 ```
 
+A release stops before the push when Trivy finds a high or critical vulnerability with a fix in an image. Update the base image or the library it names and push again.
+
 ## Change the platform
 
 Chart versions are in `kubernetes/argocd/applications` and their settings in `kubernetes/platform`, `kubernetes/observability` and `kubernetes/mongodb`. Argo CD applies a change once it's on `main`, and it undoes changes made with `kubectl` or `helm`.
