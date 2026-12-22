@@ -18,5 +18,5 @@ backup:
   storages:
     s3:
       s3:
-        bucket: pulsar-mongodb-backups-eks
+        bucket: pulsar-mongodb-backups-example
         region: ap-southeast-3

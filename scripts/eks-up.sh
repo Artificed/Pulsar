@@ -54,11 +54,15 @@ check_images() {
   fi
 }
 
+parameter() {
+  aws ssm get-parameter --name "/$cluster/$1" --query Parameter.Value --output text
+}
+
 read_settings() {
   local account
   account=$(aws sts get-caller-identity --query Account --output text)
-  if ! domain=$(aws ssm get-parameter --name "/$cluster/domain" --query Parameter.Value --output text); then
-    echo "Couldn't read the domain from the parameter /$cluster/domain in account $account. The foundation creates it, see docs/eks.md." >&2
+  if ! domain=$(parameter domain) || ! backup_bucket=$(parameter backup-bucket); then
+    echo "Couldn't read /$cluster/domain and /$cluster/backup-bucket from Parameter Store in account $account. The foundation creates them, see docs/eks.md. If it's in another account, log in to that one first." >&2
     exit 1
   fi
   host=app.$domain
@@ -143,14 +147,16 @@ install_argocd() {
 }
 
 start_applications() {
-  jq --arg host "$host" --arg registry "$registry" '
+  jq --arg host "$host" --arg registry "$registry" --arg backup_bucket "$backup_bucket" '
+    def patch($names; $path; $value):
+      {target: {kind: "Application", name: $names}, patch: ([{op: "add", $path, $value}] | tojson)};
     ({apiVersion: "v1", kind: "ConfigMap", metadata: {name: "settings"}, data: {$host, $registry}} | tojson) as $settings
     | select(.kind == "AppProject" or .metadata.name == "root")
     | if .kind == "Application" then
-        .spec.source.kustomize.patches = [{
-          target: {kind: "Application", name: "platform-resources|policies|pulsar"},
-          patch: ([{op: "add", path: "/spec/source/kustomize", value: {patches: [{patch: $settings}]}}] | tojson)
-        }]
+        .spec.source.kustomize.patches = [
+          patch("platform-resources|policies|pulsar"; "/spec/source/kustomize"; {patches: [{patch: $settings}]}),
+          patch("mongodb"; "/spec/sources/0/helm/parameters"; [{name: "backup.storages.s3.s3.bucket", value: $backup_bucket}])
+        ]
       else . end
   ' <<<"$applications" | kubectl apply --filename -
   kubectl annotate applications.argoproj.io --all --namespace argocd --overwrite \
