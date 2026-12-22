@@ -36,6 +36,27 @@ patches:
         value: kubernetes/clusters/eks/platform
   - target:
       kind: Application
+      name: argo-rollouts
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/eks/values/argo-rollouts.yaml
+  - target:
+      kind: Application
+      name: argocd
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/eks/values/argocd.yaml
+  - target:
+      kind: Application
+      name: cert-manager
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/eks/values/cert-manager.yaml
+  - target:
+      kind: Application
       name: istio-ingressgateway
     patch: |-
       - op: add
