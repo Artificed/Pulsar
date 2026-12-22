@@ -171,7 +171,7 @@ start_applications() {
 }
 
 wait_for_applications() {
-  local total deadline latest state='{"items": []}' progress shown=""
+  local total deadline latest state='{"items": []}' progress shown="" error
   total=$(jq --slurp 'map(select(.kind == "Application" and .metadata.name != "root")) | length' <<<"$applications")
   deadline=$(($(date +%s) + 45 * 60))
   while true; do
@@ -184,8 +184,10 @@ wait_for_applications() {
         | "\($done) of \($total) applications are up."
           + if $waiting == "" then "" else " Waiting for \($waiting)." end
       ' <<<"$state")
-    else
+    elif error=$(aws sts get-caller-identity 2>&1 >/dev/null); then
       progress="The Kubernetes API doesn't answer right now."
+    else
+      progress="The Kubernetes API doesn't answer right now, and the AWS CLI says: ${error##*$'\n'}"
     fi
     if [[ $progress != "$shown" ]]; then
       echo "$(date +%H:%M) $progress"
