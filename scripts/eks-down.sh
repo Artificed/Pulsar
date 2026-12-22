@@ -333,7 +333,7 @@ fi
 
 cat <<EOF
 
-This deletes the EKS cluster $cluster and everything that runs in it.
+This deletes the EKS cluster $cluster in AWS account $account and everything that runs in it.
 The MongoDB data, metrics, logs and traces on its volumes are lost for good.
 The MongoDB backups in S3, the images, the secrets and the DNS zone stay.
 EOF
