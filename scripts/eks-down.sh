@@ -351,7 +351,7 @@ cat <<EOF
 
 This deletes the EKS cluster $cluster in AWS account $account and everything that runs in it.
 The MongoDB data, metrics, logs and traces on its volumes are lost for good.
-The MongoDB backups in S3, the images, the secrets and the DNS zone stay.
+The images, the secrets and the DNS zone stay, and so do the MongoDB backups in S3 until they're 30 days old.
 EOF
 read -r -p "Type yes to go on: " answer || true
 if [[ $answer != yes ]]; then

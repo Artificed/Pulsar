@@ -47,7 +47,7 @@ EKS uses the same applications, policies and dashboards from this repository. Th
 | Images | Private registry | ECR |
 | Access to AWS | Access key for the MongoDB backups | An IAM role for each controller through Pod Identity |
 
-The cluster is meant to run for a few hours and get deleted again, while the images, secrets, DNS zone and backups stay. The [EKS guide](docs/eks.md) covers starting, upgrading and deleting it.
+The cluster is meant to run for a few hours and get deleted again, while the images, secrets and DNS zone stay and the backups are kept for 30 days. The [EKS guide](docs/eks.md) covers starting, upgrading and deleting it.
 
 ## Dashboards
 

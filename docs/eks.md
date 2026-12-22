@@ -151,7 +151,7 @@ For seven days, EKS can [go back to the version before](https://docs.aws.amazon.
 
 ## Delete the cluster
 
-The data in MongoDB is deleted along with the cluster. To keep it, make a backup first, wait until it says `ready`, and [restore it](operations.md#restore-mongodb) after the next start.
+The data in MongoDB is deleted along with the cluster. To keep it, make a backup first, wait until it says `ready`, and [restore it](operations.md#restore-mongodb) after the next start. Backups get deleted after 30 days.
 
 ```bash
 export KUBECONFIG=~/.kube/pulsar-eks
