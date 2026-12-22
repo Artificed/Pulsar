@@ -271,7 +271,8 @@ sweep() {
   karpenter_instances "Name=instance-state-name,Values=pending,running,stopping,stopped" |
     delete_each aws ec2 terminate-instances --instance-ids
   karpenter_launch_templates | delete_each aws ec2 delete-launch-template --launch-template-id
-  ebs_volumes "Name=status,Values=available" | delete_each aws ec2 delete-volume --volume-id
+  ebs_volumes "Name=status,Values=available" "Name=tag:ebs.csi.aws.com/cluster,Values=true" |
+    delete_each aws ec2 delete-volume --volume-id
   network_interfaces "Name=status,Values=available" |
     delete_each aws ec2 delete-network-interface --network-interface-id
   security_groups | delete_each aws ec2 delete-security-group --group-id
