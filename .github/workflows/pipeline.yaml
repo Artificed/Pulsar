@@ -200,20 +200,8 @@ jobs:
 
       - name: Render the manifests
         run: |
-          directories=(
-            apps/overlays/eks
-            apps/overlays/proxmox
-            clusters/eks
-            clusters/eks/platform
-            clusters/eks/policies
-            clusters/proxmox
-            clusters/proxmox/platform
-            mongodb/resources
-            observability
-            policies
-          )
-          for directory in "${directories[@]}"; do
-            kubectl kustomize "kubernetes/$directory" >/dev/null
+          for file in $(git ls-files 'kubernetes/*kustomization.yaml'); do
+            kubectl kustomize "$(dirname "$file")" >/dev/null
           done
 
       - name: Render the charts
