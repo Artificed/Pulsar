@@ -36,7 +36,7 @@ public_address() {
 }
 
 check_images() {
-  local url revision images unreleased
+  local url revision released unreleased
   read -r url revision < <(jq --raw-output '
     select(.kind == "Application" and .metadata.name == "root") | .spec.source | "\(.repoURL) \(.targetRevision)"
   ' <<<"$applications")
@@ -44,11 +44,12 @@ check_images() {
     echo "Couldn't read $url without logging in, which is how Argo CD reads it." >&2
     exit 1
   fi
-  if ! images=$(git -C "$repository" show "FETCH_HEAD:$overlay" 2>/dev/null); then
+  if ! released=$(git -C "$repository" show "FETCH_HEAD:$overlay" 2>/dev/null); then
     echo "Argo CD installs what's on the $revision branch on GitHub, and $overlay isn't there yet." >&2
     exit 1
   fi
-  unreleased=$(awk '$2 == "name:" { name = $3 } $1 == "newTag:" && $2 == "set-by-pipeline" { print name }' <<<"$images")
+  images=$(awk '$2 == "name:" { name = $3 } $1 == "newTag:" { print name, $2 }' <<<"$released")
+  unreleased=$(awk '$2 == "set-by-pipeline" { print $1 }' <<<"$images")
   if [[ -n $unreleased ]]; then
     echo "The pipeline has to release these services for EKS first: ${unreleased//$'\n'/, }." >&2
     echo "Set the repository variable DEPLOY_EKS to true and run the Pipeline workflow on $revision." >&2
@@ -61,6 +62,20 @@ check_account() {
   current=$(aws sts get-caller-identity --query Account --output text)
   if [[ $current != "$account" ]]; then
     echo "The AWS CLI is logged in to account $current, but the cluster belongs in $account." >&2
+    exit 1
+  fi
+}
+
+check_registry() {
+  local service tag missing=""
+  while read -r service tag; do
+    if ! aws ecr describe-images --repository-name "$cluster/$service" --image-ids "imageTag=$tag" >/dev/null; then
+      missing+="${missing:+, }$service"
+    fi
+  done <<<"$images"
+  if [[ -n $missing ]]; then
+    echo "The images of these services aren't in ECR: $missing." >&2
+    echo "Set their tags in $overlay back to set-by-pipeline on GitHub, and the pipeline builds them again." >&2
     exit 1
   fi
 }
@@ -212,6 +227,7 @@ applications=$("$repository/scripts/applications.sh" eks)
 check_images
 check_account
 check_domain
+check_registry
 allow_this_address
 if command -v caffeinate >/dev/null; then
   caffeinate -i -w $$ &
