@@ -13,7 +13,8 @@
   "prConcurrentLimit": 5,
   "argocd": {
     "managerFilePatterns": [
-      "/^kubernetes/argocd/applications/.+\\.yaml$/"
+      "/^kubernetes/argocd/applications/.+\\.yaml$/",
+      "/^kubernetes/clusters/[^/]+/applications/.+\\.yaml$/"
     ]
   },
   "customManagers": [
@@ -26,6 +27,18 @@
         "(?<depName>ghcr\\.io/aquasecurity/trivy):(?<currentValue>[0-9.]+)@(?<currentDigest>sha256:[a-f0-9]+)"
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^kubernetes/clusters/eks/.+\\.yaml$/"
+      ],
+      "matchStrings": [
+        "alias: al2023@(?<currentValue>v\\d{8})"
+      ],
+      "depNameTemplate": "awslabs/amazon-eks-ami",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "regex:^v(?<major>\\d{8})$"
     }
   ],
   "packageRules": [
@@ -60,6 +73,18 @@
         "psmdb-db"
       ],
       "groupName": "mongodb operator"
+    },
+    {
+      "matchManagers": [
+        "argocd"
+      ],
+      "matchPackageNames": [
+        "public.ecr.aws/karpenter/karpenter"
+      ],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "aws/karpenter-provider-aws",
+      "extractVersion": "^v(?<version>.+)$",
+      "versioning": "semver"
     }
   ]
 }
