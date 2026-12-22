@@ -1,0 +1,47 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+images:
+  - name: auth-service
+    newName: 123456789012.dkr.ecr.ap-southeast-3.amazonaws.com/pulsar/auth-service
+    newTag: set-by-pipeline
+  - name: booking-service
+    newName: 123456789012.dkr.ecr.ap-southeast-3.amazonaws.com/pulsar/booking-service
+    newTag: set-by-pipeline
+  - name: event-service
+    newName: 123456789012.dkr.ecr.ap-southeast-3.amazonaws.com/pulsar/event-service
+    newTag: set-by-pipeline
+  - name: user-service
+    newName: 123456789012.dkr.ecr.ap-southeast-3.amazonaws.com/pulsar/user-service
+    newTag: set-by-pipeline
+  - name: web
+    newName: 123456789012.dkr.ecr.ap-southeast-3.amazonaws.com/pulsar/web
+    newTag: set-by-pipeline
+
+patches:
+  - target:
+      kind: VirtualService
+      name: auth-service|booking-service|browser-telemetry|event-service|web
+    patch: |-
+      - op: replace
+        path: /spec/hosts/0
+        value: app.pulsar.example.com
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: remove
+        path: /spec/template/spec/imagePullSecrets
+      - op: add
+        path: /spec/template/spec/topologySpreadConstraints/-
+        value:
+          maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/part-of: pulsar
+          matchLabelKeys:
+            - app

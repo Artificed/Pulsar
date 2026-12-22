@@ -36,6 +36,20 @@ patches:
         value: kubernetes/clusters/eks/platform
   - target:
       kind: Application
+      name: policies
+    patch: |-
+      - op: replace
+        path: /spec/source/path
+        value: kubernetes/clusters/eks/policies
+  - target:
+      kind: Application
+      name: pulsar
+    patch: |-
+      - op: replace
+        path: /spec/source/path
+        value: kubernetes/apps/overlays/eks
+  - target:
+      kind: Application
       name: argo-rollouts
     patch: |-
       - op: add
