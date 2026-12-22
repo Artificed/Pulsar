@@ -162,6 +162,7 @@ delete_volumes() {
   databases | drop_finalizers
   databases | delete_objects
   workloads_with_volumes | delete_objects
+  kube delete job database-setup --namespace mongodb --ignore-not-found --wait=false >/dev/null
   kube delete persistentvolumeclaims --all --all-namespaces --wait=false >/dev/null
   kube get persistentvolumes --output json | jq --raw-output '.items[] | "\(.spec.claimRef.name) \(.metadata.name)"'
 }
