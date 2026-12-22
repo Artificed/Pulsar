@@ -70,9 +70,19 @@ scripts/eks-up.sh
 
 The script stops right away when the images or the `NS` records are still missing. Otherwise it shows the Terraform plan and creates the network, the cluster and the first nodes once you type `yes`. Then it installs Argo CD, which installs everything else from `main`, and the app is at https://app.pulsar.example.com when it's done.
 
-Some applications show as Degraded on the way there because they wait for others. If the script stops, run it again and it continues from there. The Kubernetes API only answers the address the script was started from, so run it again when yours changes too.
+Some applications show as Degraded on the way there because they wait for others. If the script stops, run it again. It continues from there, unless AWS was still creating the cluster, because then Terraform deletes that one first and starts over. The Kubernetes API only answers the address the script was started from, so run it again when yours changes too.
 
 Every start gets a new certificate from Let's Encrypt, which gives out five a week for the same name.
+
+## If a run gets cut off
+
+When the window gets closed or the computer crashes while Terraform is running, the next run says that the state is locked. Unlock it with the ID it shows and run the script again.
+
+```bash
+terraform -chdir=infrastructure/terraform/environments/eks/cluster force-unlock <ID>
+```
+
+If it then says that something already exists, the last run was cut off before Terraform could write that down. Delete it in the AWS console and run the script once more.
 
 ## Open the dashboards
 
