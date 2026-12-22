@@ -1,0 +1,18 @@
+provider:
+  name: aws
+
+sources:
+  - service
+
+policy: sync
+registry: txt
+txtOwnerId: pulsar
+domainFilters:
+  - pulsar.example.com
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    memory: 128Mi

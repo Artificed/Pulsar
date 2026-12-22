@@ -7,3 +7,13 @@ resources:
   - storage-class.yaml
   - secrets.yaml
   - certificates.yaml
+  - gateway.yaml
+
+patches:
+  - target:
+      kind: Namespace
+      name: istio-ingress
+    patch: |-
+      - op: add
+        path: /metadata/labels/elbv2.k8s.aws~1pod-readiness-gate-inject
+        value: enabled

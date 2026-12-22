@@ -4,6 +4,8 @@ kind: Kustomization
 resources:
   - ../../argocd
   - root.yaml
+  - applications/aws-load-balancer-controller.yaml
+  - applications/external-dns.yaml
   - applications/external-secrets.yaml
   - applications/karpenter.yaml
   - applications/trust-manager.yaml
@@ -15,7 +17,13 @@ patches:
     patch: |-
       - op: add
         path: /spec/sourceRepos/-
+        value: https://aws.github.io/eks-charts
+      - op: add
+        path: /spec/sourceRepos/-
         value: https://charts.external-secrets.io
+      - op: add
+        path: /spec/sourceRepos/-
+        value: https://kubernetes-sigs.github.io/external-dns/
       - op: add
         path: /spec/sourceRepos/-
         value: public.ecr.aws/karpenter
@@ -26,6 +34,13 @@ patches:
       - op: replace
         path: /spec/source/path
         value: kubernetes/clusters/eks/platform
+  - target:
+      kind: Application
+      name: istio-ingressgateway
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/eks/values/istio-ingressgateway.yaml
   - target:
       kind: Application
       name: kiali
