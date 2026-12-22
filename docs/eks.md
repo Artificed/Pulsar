@@ -61,7 +61,7 @@ cp infrastructure/terraform/environments/eks/cluster/backend.example.hcl infrast
 scripts/eks-up.sh
 ```
 
-The script shows the Terraform plan and creates the network, the cluster and the first nodes once you type `yes`. Then it installs Argo CD, which installs everything else from `main`, and the app is at https://app.pulsar.example.com when it's done.
+The script stops right away when the images or the `NS` records are still missing. Otherwise it shows the Terraform plan and creates the network, the cluster and the first nodes once you type `yes`. Then it installs Argo CD, which installs everything else from `main`, and the app is at https://app.pulsar.example.com when it's done.
 
 Some applications show as Degraded on the way there because they wait for others. If the script stops, run it again and it continues from there. The Kubernetes API only answers the address the script was started from, so run it again when yours changes too.
 
