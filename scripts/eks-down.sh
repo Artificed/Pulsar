@@ -279,7 +279,7 @@ sweep() {
 }
 
 sweep_repeatedly() {
-  while true; do
+  while kill -0 $$ 2>/dev/null; do
     sweep 2>/dev/null
     sleep 30
   done
