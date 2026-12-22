@@ -3,7 +3,8 @@ resource "aws_route53_zone" "main" {
   force_destroy = true
 
   tags = {
-    Name = var.domain
+    Name    = var.domain
+    Project = var.project
   }
 }
 

@@ -23,6 +23,14 @@ mock_provider "aws" {
 }
 
 override_data {
+  target          = data.aws_ssm_parameter.domain
+  override_during = plan
+  values = {
+    insecure_value = "shop.example.org"
+  }
+}
+
+override_data {
   target          = data.aws_ssm_parameter.backup_bucket
   override_during = plan
   values = {
@@ -70,6 +78,11 @@ run "refuses_an_api_open_to_everyone" {
 
 run "finds_what_the_foundation_created" {
   command = plan
+
+  assert {
+    condition     = data.aws_ssm_parameter.domain.name == "/pulsar/domain" && data.aws_route53_zone.main.name == "shop.example.org"
+    error_message = "The zone has to be the one for the domain in the parameter."
+  }
 
   assert {
     condition     = data.aws_ssm_parameter.backup_bucket.name == "/pulsar/backup-bucket" && data.aws_s3_bucket.mongodb_backups.bucket == "pulsar-mongodb-backups-123"
@@ -177,10 +190,15 @@ run "controllers_only_reach_what_they_need" {
   }
 
   assert {
-    condition = [
-      for statement in data.aws_iam_policy_document.external_dns.statement : statement.resources if contains(statement.actions, "route53:ListTagsForResources")
-    ] == [toset(["arn:aws:route53:::hostedzone/*"])]
-    error_message = "ExternalDNS finds the zone by its tag, so it has to read the tags of every zone."
+    condition = {
+      for statement in data.aws_iam_policy_document.external_dns.statement : one(statement.actions) => statement.resources
+      } == {
+      "route53:ListHostedZones"          = toset(["*"])
+      "route53:ListTagsForResources"     = toset(["arn:aws:route53:::hostedzone/*"])
+      "route53:ListResourceRecordSets"   = toset([data.aws_route53_zone.main.arn])
+      "route53:ChangeResourceRecordSets" = toset([data.aws_route53_zone.main.arn])
+    }
+    error_message = "ExternalDNS has to find the zone by its tag and change the records in it."
   }
 
   assert {

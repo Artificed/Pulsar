@@ -14,7 +14,7 @@ mock_provider "aws" {
 
 variables {
   budget_email = "you@example.com"
-  domain       = "pulsar.example.com"
+  domain       = "shop.example.org"
 }
 
 run "only_the_main_branch_can_push_images" {
@@ -145,12 +145,17 @@ run "the_cluster_finds_the_domain_and_the_backups" {
   command = plan
 
   assert {
-    condition     = aws_route53_zone.main.name == "pulsar.example.com"
+    condition     = aws_route53_zone.main.name == "shop.example.org"
     error_message = "The zone has to be for the domain of the app."
   }
 
   assert {
-    condition     = aws_ssm_parameter.domain.name == "/pulsar/domain" && aws_ssm_parameter.domain.insecure_value == "pulsar.example.com"
+    condition     = aws_route53_zone.main.tags["Project"] == "pulsar"
+    error_message = "ExternalDNS finds the zone by this tag."
+  }
+
+  assert {
+    condition     = aws_ssm_parameter.domain.name == "/pulsar/domain" && aws_ssm_parameter.domain.insecure_value == "shop.example.org"
     error_message = "The cluster and the scripts read the domain from this parameter."
   }
 
