@@ -45,8 +45,7 @@ export const options = {
       duration,
       rate: Math.max(1, Math.round(visitsPerSecond * 60)),
       timeUnit: '1m',
-      preAllocatedVUs: Math.ceil(visitsPerSecond * 10),
-      maxVUs: Math.ceil(visitsPerSecond * 100),
+      preAllocatedVUs: Math.ceil(visitsPerSecond * 100),
       gracefulStop: `${GRACEFUL_STOP_SECONDS}s`,
     },
   },
@@ -124,11 +123,11 @@ export function handleSummary({ metrics, state }) {
     end: new Date(end).toISOString(),
     ...numbers(metrics, ''),
     longestFailure: longestFailure(metrics),
+    skippedVisits: metrics.dropped_iterations ? metrics.dropped_iterations.values.count : 0,
     routes: Object.fromEntries(ROUTES.map((route) => [route, numbers(metrics, `{route:${route}}`)])),
   };
-  const skipped = metrics.dropped_iterations ? metrics.dropped_iterations.values.count : 0;
   return {
-    stdout: `${report(summary, skipped)}\n`,
+    stdout: `${report(summary)}\n`,
     [summaryFile]: `${JSON.stringify(summary, null, 2)}\n`,
   };
 }
@@ -255,7 +254,7 @@ function longestFailure(metrics) {
   );
 }
 
-function report(summary, skipped) {
+function report(summary) {
   const rows = [
     ['', 'requests', 'failures', 'failure rate', 'p95', 'p99'],
     ...ROUTES.map((route) => row(route, summary.routes[route])),
@@ -275,8 +274,8 @@ function report(summary, skipped) {
   } else {
     lines.push('No request failed.');
   }
-  if (skipped) {
-    lines.push(`${count(skipped, 'visit')} couldn't start because k6 ran out of virtual users.`);
+  if (summary.skippedVisits) {
+    lines.push(`${count(summary.skippedVisits, 'visit')} couldn't start because k6 ran out of virtual users.`);
   }
   lines.push(`These numbers are also in ${summaryFile}.`);
   return lines.join('\n');
