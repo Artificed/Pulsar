@@ -4,8 +4,16 @@ kind: Kustomization
 resources:
   - ../../argocd
   - root.yaml
+  - applications/karpenter.yaml
 
 patches:
+  - target:
+      kind: AppProject
+      name: platform
+    patch: |-
+      - op: add
+        path: /spec/sourceRepos/-
+        value: public.ecr.aws/karpenter
   - target:
       kind: Application
       name: platform-resources
