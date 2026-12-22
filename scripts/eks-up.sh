@@ -14,8 +14,13 @@ domain=pulsar.example.com
 app=https://app.$domain
 overlay=kubernetes/apps/overlays/eks/kustomization.yaml
 states='
-  def healthy: .status.health.status == "Healthy" and .metadata.annotations["argocd.argoproj.io/refresh"] == null;
-  def up: healthy and .status.sync.status == "Synced";'
+  def settled:
+    .metadata.annotations["argocd.argoproj.io/refresh"] == null
+    and .operation == null
+    and .status.health.status == "Healthy"
+    and (.status.sync.status == "Synced"
+      or (.status.sync.status == "OutOfSync" and .status.operationState.phase == "Succeeded"));
+  def up: settled and .status.sync.status == "Synced";'
 
 export AWS_PAGER="" AWS_REGION=ap-southeast-3 KUBECONFIG="$HOME/.kube/pulsar-eks"
 
@@ -136,7 +141,7 @@ wait_for_applications() {
       echo "$(date +%H:%M) $progress"
       shown=$progress
     fi
-    if jq --exit-status "$states"'any(.items[]; .metadata.name == "pulsar" and up) and all(.items[]; healthy)' <<<"$state" >/dev/null; then
+    if jq --exit-status "$states"'any(.items[]; .metadata.name == "pulsar" and up) and all(.items[]; settled)' <<<"$state" >/dev/null; then
       return 0
     fi
     (($(date +%s) < deadline)) || break
