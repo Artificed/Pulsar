@@ -80,7 +80,7 @@ Grafana emails the team when a node's CPU or memory stays above 90% for five min
 
 `kubernetes/argocd` has the applications both clusters share. `kubernetes/clusters/proxmox` and `kubernetes/clusters/eks` add the ones only that cluster needs, along with its settings, storage, certificates and gateway.
 
-The AWS account number and the domain aren't in Git. `scripts/eks-up.sh` reads them from AWS and adds them to the root application as a patch, which replaces the examples in `kubernetes/clusters/eks/settings`.
+The AWS account number, the domain and the name of the backup bucket aren't in Git. `scripts/eks-up.sh` reads them from AWS and adds them to the root application as patches, which replace the examples in `kubernetes/clusters/eks`.
 
 The nodes and pods are in private subnets across three zones. Karpenter runs on a small managed node group, adds Graviton instances for whatever doesn't fit there and removes the ones it can empty. It replaces one node at a time, and the members of a MongoDB replica set run in different zones.
 

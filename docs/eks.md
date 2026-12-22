@@ -10,7 +10,7 @@ You need:
 - An S3 bucket with versioning turned on for the Terraform state
 - Terraform, kubectl, Helm and jq, and k6 for the load test
 
-The region and bucket names belong to this project. Replace them with yours first in `infrastructure/terraform/environments/eks`, `kubernetes/clusters/eks`, `.github/workflows/pipeline.yaml` and `scripts`, along with the repository address in `kubernetes/argocd` and `kubernetes/clusters`. The account number and domain in `kubernetes/clusters/eks/settings` are only examples, and `scripts/eks-up.sh` fills in the real ones.
+The region and the repository address belong to this project. Replace them with yours first, the region in `infrastructure/terraform/environments/eks`, `kubernetes/clusters/eks`, `.github/workflows/pipeline.yaml` and `scripts`, and the address in `kubernetes/argocd` and `kubernetes/clusters`. The account number, domain and backup bucket in `kubernetes/clusters/eks` are only examples, and `scripts/eks-up.sh` fills in the real ones.
 
 Your copy of the repository has to be public, since Argo CD reads it without logging in. Set `github_repository` in the foundation to its name, which is `OWNER@ID/REPO@ID` for a repository created, renamed or moved after 15 July 2026.
 

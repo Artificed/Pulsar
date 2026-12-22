@@ -95,7 +95,7 @@ EOF
 kubectl --namespace mongodb get psmdb-restore --watch
 ```
 
-A rebuilt cluster doesn't list the old backups. Look up the name in the bucket, which is a date like `2026-12-17T18:00:00Z`, and replace the `backupName` line with the ones below. The MongoDB passwords have to be the ones the old cluster had. They're in `vault.yaml` for Proxmox and in Parameter Store for EKS.
+A rebuilt cluster doesn't list the old backups. Look up the name in the bucket, which is a date like `2026-12-17T18:00:00Z`, and replace the `backupName` line with the ones below. On EKS, the name of the bucket is in the parameter `/pulsar/backup-bucket`. The MongoDB passwords have to be the ones the old cluster had. They're in `vault.yaml` for Proxmox and in Parameter Store for EKS.
 
 ```yaml
   storageName: s3
