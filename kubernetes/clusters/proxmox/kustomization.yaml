@@ -33,3 +33,59 @@ patches:
       - op: replace
         path: /spec/source/path
         value: kubernetes/clusters/proxmox/platform
+  - target:
+      kind: Application
+      name: pulsar
+    patch: |-
+      - op: replace
+        path: /spec/source/path
+        value: kubernetes/apps/overlays/proxmox
+  - target:
+      kind: Application
+      name: argocd
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/proxmox/values/argocd.yaml
+  - target:
+      kind: Application
+      name: istio-ingressgateway
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/proxmox/values/istio-ingressgateway.yaml
+  - target:
+      kind: Application
+      name: kiali
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/proxmox/values/kiali.yaml
+  - target:
+      kind: Application
+      name: kube-prometheus-stack
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/proxmox/values/kube-prometheus-stack.yaml
+  - target:
+      kind: Application
+      name: loki
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/proxmox/values/loki.yaml
+  - target:
+      kind: Application
+      name: mongodb
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/proxmox/values/mongodb.yaml
+  - target:
+      kind: Application
+      name: tempo
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/proxmox/values/tempo.yaml

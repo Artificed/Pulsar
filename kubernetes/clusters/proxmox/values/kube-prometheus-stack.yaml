@@ -1,0 +1,13 @@
+prometheus:
+  prometheusSpec:
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: longhorn
+
+grafana:
+  persistence:
+    storageClassName: longhorn
+  grafana.ini:
+    server:
+      root_url: https://grafana.pulsar.local

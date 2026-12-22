@@ -1,0 +1,22 @@
+replsets:
+  shard1: &placement
+    affinity:
+      antiAffinityTopologyKey: kubernetes.io/hostname
+    volumeSpec:
+      pvc:
+        storageClassName: longhorn-local
+  shard2: *placement
+
+sharding:
+  configrs: *placement
+  mongos:
+    affinity:
+      antiAffinityTopologyKey: kubernetes.io/hostname
+
+backup:
+  storages:
+    s3:
+      s3:
+        bucket: pulsar-mongodb-backups
+        region: ap-southeast-3
+        credentialsSecret: mongodb-backup-s3

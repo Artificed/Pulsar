@@ -32,7 +32,6 @@ singleBinary:
       memory: 1Gi
   persistence:
     enabled: true
-    storageClass: longhorn
     size: 10Gi
 
 gateway:
