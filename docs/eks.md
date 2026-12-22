@@ -40,7 +40,7 @@ terraform plan -out=foundation.tfplan
 terraform apply foundation.tfplan
 ```
 
-It prints four name servers. Add them as `NS` records for `pulsar.example.com` at the provider that hosts `example.com`.
+It prints four name servers. Add them as `NS` records for `pulsar.example.com` at the provider that hosts `example.com`. For a domain you bought at Route 53 and use without a subdomain, change its name servers to these four instead, which can take two days, and delete the zone AWS made for it.
 
 Terraform generates the passwords, and the Gemini key and the mail account are set by hand. Separate several alert addresses with `;`.
 
