@@ -64,7 +64,7 @@ kubectl --namespace mongodb exec --stdin --tty pulsar-mongos-0 --container mongo
   mongosh --host localhost --tls --tlsCAFile /etc/mongodb-ssl/ca.crt --username clusterAdmin --password "$password" --eval 'sh.status()'
 ```
 
-If you change a script in `database`, push it and delete the old job. Argo CD creates the job again with the new script.
+If you change a script in `database`, push it and wait until Argo CD shows `mongodb-resources` as Unknown. Then delete the old job, and Argo CD creates it again with the new script.
 
 ```bash
 kubectl --namespace mongodb delete job database-setup
