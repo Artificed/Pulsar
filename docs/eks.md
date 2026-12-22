@@ -10,7 +10,7 @@ You need:
 - A quota of 32 vCPUs for running On-Demand Standard instances, which starts at 5 in a new account and can be raised in Service Quotas
 - A domain whose DNS records you can change
 - An S3 bucket with versioning turned on for the Terraform state
-- Terraform, kubectl, Helm and jq, and k6 for the load test
+- Terraform, kubectl, Helm and [yq](https://github.com/mikefarah/yq), and k6 for the load test
 
 The region and the repository address belong to this project. Replace them with yours first, the region in `infrastructure/terraform/environments/eks`, `kubernetes/clusters/eks`, `.github/workflows/pipeline.yaml` and `scripts`, and the address in `kubernetes/argocd` and `kubernetes/clusters`. The account number, domain and backup bucket in `kubernetes/clusters/eks` are only examples, and `scripts/eks-up.sh` fills in the real ones.
 

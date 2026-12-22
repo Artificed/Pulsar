@@ -115,7 +115,7 @@ The [EKS guide](docs/eks.md) and the [Proxmox guide](docs/proxmox.md) have every
 
 ## Run the checks
 
-The pipeline runs these too. They need Docker, Terraform, Ansible, kubectl, Helm, jq, Java 25 and Node.js 24.
+The pipeline runs these too. They need Docker, Terraform, Ansible, kubectl, Helm, [yq](https://github.com/mikefarah/yq), Java 25 and Node.js 24.
 
 ```bash
 for environment in eks/foundation eks/cluster proxmox; do
