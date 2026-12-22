@@ -10,7 +10,7 @@ You need:
 - An S3 bucket with versioning turned on for the Terraform state
 - Terraform, kubectl, Helm and jq, and k6 for the load test
 
-The account number, region, domain and bucket names belong to this project. Replace them with yours first in `infrastructure/terraform/environments/eks`, `kubernetes/clusters/eks`, `kubernetes/apps/overlays/eks`, `.github/workflows/pipeline.yaml` and `scripts`, along with the repository address in `kubernetes/argocd` and `kubernetes/clusters`.
+The region and bucket names belong to this project. Replace them with yours first in `infrastructure/terraform/environments/eks`, `kubernetes/clusters/eks`, `.github/workflows/pipeline.yaml` and `scripts`, along with the repository address in `kubernetes/argocd` and `kubernetes/clusters`. The account number and domain in `kubernetes/clusters/eks/settings` are only examples, and `scripts/eks-up.sh` fills in the real ones.
 
 Your copy of the repository has to be public, since Argo CD reads it without logging in. Set `github_repository` in the foundation to its name, which is `OWNER@ID/REPO@ID` for a repository created, renamed or moved after 15 July 2026.
 
@@ -24,7 +24,9 @@ cp backend.example.hcl backend.hcl
 cp terraform.example.tfvars terraform.tfvars
 ```
 
-Put the state bucket in `backend.hcl` and the address for the budget alert in `terraform.tfvars`. The pipeline logs in to AWS through GitHub's identity provider, and an account that doesn't have it yet gets it with this command:
+Put the state bucket in `backend.hcl`, and the address for the budget alert and the domain in `terraform.tfvars`. The app gets `app.` in front of the domain, so with `pulsar.example.com` it's at `app.pulsar.example.com`.
+
+The pipeline logs in to AWS through GitHub's identity provider, and an account that doesn't have it yet gets it with this command:
 
 ```bash
 aws iam create-open-id-connect-provider \
@@ -38,7 +40,7 @@ terraform plan -out=foundation.tfplan
 terraform apply foundation.tfplan
 ```
 
-It prints four name servers. Add them as `NS` records for `pulsar.example.com` at the provider that hosts the domain.
+It prints four name servers. Add them as `NS` records for `pulsar.example.com` at the provider that hosts `example.com`.
 
 Terraform generates the passwords, and the Gemini key and the mail account are set by hand. Separate several alert addresses with `;`.
 
@@ -58,7 +60,7 @@ aws ssm put-parameter --region ap-southeast-3 --name /pulsar/smtp \
 
 Without these two the chat assistant and the alert emails don't work, but everything else does.
 
-In the GitHub repository settings, under Secrets and variables, Actions, add a variable called `DEPLOY_EKS` set to `true`. Then run the Pipeline workflow, which builds the images for ARM, pushes them to ECR and commits their tags to `main`.
+In the GitHub repository settings, under Secrets and variables, Actions, add a secret called `AWS_ACCOUNT_ID` with the account number and a variable called `DEPLOY_EKS` set to `true`. Then run the Pipeline workflow, which builds the images for ARM, pushes them to ECR and commits their tags to `main`.
 
 ## 2. Start the cluster
 
@@ -68,7 +70,7 @@ cp infrastructure/terraform/environments/eks/cluster/backend.example.hcl infrast
 scripts/eks-up.sh
 ```
 
-The script stops right away when the images or the `NS` records are still missing. Otherwise it shows the Terraform plan and creates the network, the cluster and the first nodes once you type `yes`. Then it installs Argo CD, which installs everything else from `main`, and the app is at https://app.pulsar.example.com when it's done.
+The script stops right away when the images or the `NS` records are still missing. Otherwise it shows the Terraform plan and creates the network, the cluster and the first nodes once you type `yes`. Then it installs Argo CD, which installs everything else from `main`, and prints the address of the app once it's up.
 
 Some applications show as Degraded on the way there because they wait for others. If the script stops, run it again. It continues from there, unless AWS was still creating the cluster, because then Terraform deletes that one first and starts over. The Kubernetes API only answers the address the script was started from, so run it again when yours changes too.
 
@@ -106,8 +108,10 @@ kubectl --namespace istio-system create token kiali
 
 ## Run the load test
 
+Start it with the address of the app:
+
 ```bash
-k6 run scripts/load-test.js
+BASE_URL=https://app.pulsar.example.com k6 run scripts/load-test.js
 ```
 
 For an hour, it sends 20 requests a second from visitors who look at events, book seats and cancel them again. Press Ctrl+C to end it earlier. It then prints how many requests failed on each route and how long the longest stretch of failures took, and saves the same numbers in `load-test.json`.
