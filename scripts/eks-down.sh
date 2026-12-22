@@ -294,6 +294,8 @@ sweep_and_look() {
     ebs_volumes "Name=status,Values=creating,available,in-use,error" &&
     network_interfaces &&
     security_groups &&
+    aws_list ec2 describe-addresses --query 'Addresses[].AllocationId' --filters "Name=tag:Project,Values=$cluster" &&
+    aws_list kms list-aliases --query "Aliases[?AliasName=='alias/$cluster-cluster'].AliasName" &&
     aws_list eks list-clusters --query "clusters[?@ == '$cluster'].join(' ', ['EKS cluster', @])" &&
     aws_list ec2 describe-vpcs --query 'Vpcs[].VpcId' --filters "Name=tag:Name,Values=$cluster"
 }
