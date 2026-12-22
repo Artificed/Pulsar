@@ -30,8 +30,6 @@ backend.hcl
 
 kubernetes/apps/overlays/live.*/
 
-load-test.json
-
 infrastructure/ansible/.collections/
 infrastructure/ansible/inventory/*/group_vars/all/vault.yaml
 infrastructure/ansible/.vault-password

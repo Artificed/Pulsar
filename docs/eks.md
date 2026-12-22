@@ -133,9 +133,9 @@ Start it with the address of the app:
 BASE_URL=https://app.pulsar.example.com k6 run scripts/load-test.js
 ```
 
-For an hour, it sends 20 requests a second from visitors who look at events, book seats and cancel them again. Press Ctrl+C to end it earlier. It then prints how many requests failed on each route and how long the longest stretch of failures took, and saves the same numbers in `load-test.json`.
+For an hour, five visitors a second look at the events and one a second books a seat and cancels it again. Press Ctrl+C to end it earlier. It then prints how many requests failed on each page, and the test fails when that's more than 1% of all requests.
 
-To change the length or the number of requests a second, put `DURATION=10m` or `RATE=50` in front of the command. The computer has to stay awake while it runs. On a Mac, `caffeinate -i` in front of `k6` takes care of that.
+To change the length or how many visitors look at the events, put `DURATION=10m` or `RATE=20` in front of the command. The computer has to stay awake while it runs. On a Mac, `caffeinate -i` in front of `k6` takes care of that.
 
 ## Upgrade Kubernetes
 
