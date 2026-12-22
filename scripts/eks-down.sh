@@ -319,7 +319,7 @@ clean_up() {
 
 account=$(aws sts get-caller-identity --query Account --output text)
 if ! domain=$(aws ssm get-parameter --name "/$cluster/domain" --query Parameter.Value --output text); then
-  echo "Couldn't read the domain from the parameter /$cluster/domain in account $account. If the cluster is in another account, log in to that one first." >&2
+  echo "Couldn't read the parameter /$cluster/domain in account $account. If the cluster is in another account, log in to that one first. If it's in this one, run terraform apply in the foundation to get the parameter back, then run $0 again." >&2
   exit 1
 fi
 
