@@ -67,10 +67,15 @@ In the GitHub repository settings, under Secrets and variables, Actions, add a s
 ```bash
 cd "$(git rev-parse --show-toplevel)"
 cp infrastructure/terraform/environments/eks/cluster/backend.example.hcl infrastructure/terraform/environments/eks/cluster/backend.hcl
+```
+
+Put the state bucket in this `backend.hcl` too, then start the script.
+
+```bash
 scripts/eks-up.sh
 ```
 
-The script stops right away when the images or the `NS` records are still missing. Otherwise it shows the Terraform plan and creates the network, the cluster and the first nodes once you type `yes`. Then it installs Argo CD, which installs everything else from `main`, and prints the address of the app once it's up.
+It stops right away when the images or the `NS` records are still missing. Otherwise it shows the Terraform plan and creates the network, the cluster and the first nodes once you type `yes`. Then it installs Argo CD, which installs everything else from `main`, and prints the address of the app once it's up.
 
 Some applications show as Degraded on the way there because they wait for others. If the script stops, run it again. It continues from there, unless AWS was still creating the cluster, because then Terraform deletes that one first and starts over. The Kubernetes API only answers the address the script was started from, so run it again when yours changes too.
 
