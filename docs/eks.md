@@ -12,7 +12,7 @@ You need:
 
 The account number, region, domain and bucket names belong to this project. Replace them with yours first in `infrastructure/terraform/environments/eks`, `kubernetes/clusters/eks`, `kubernetes/apps/overlays/eks`, `.github/workflows/pipeline.yaml` and `scripts`, along with the repository address in `kubernetes/argocd` and `kubernetes/clusters`.
 
-Your copy of the repository has to be public, since Argo CD reads it without logging in. Set `github_repository` in the foundation to its name, which is `OWNER@ID/REPO@ID` for a repository created, renamed or moved after 15 July 2026, and set the image tags in `kubernetes/apps/overlays/eks/kustomization.yaml` back to `set-by-pipeline`.
+Your copy of the repository has to be public, since Argo CD reads it without logging in. Set `github_repository` in the foundation to its name, which is `OWNER@ID/REPO@ID` for a repository created, renamed or moved after 15 July 2026.
 
 ## 1. What stays
 
@@ -167,4 +167,4 @@ scripts/eks-down.sh
 
 The script deletes the load balancer, volumes and nodes that Kubernetes created, then everything Terraform created, and checks that nothing that costs money is left.
 
-To get rid of what stays as well, empty the backup bucket and the image repositories, then run `terraform destroy` in the foundation. If you set it up again later, it gets new name servers, and the image tags in `kubernetes/apps/overlays/eks/kustomization.yaml` have to go back to `set-by-pipeline` first.
+To get rid of what stays as well, empty the backup bucket and the image repositories, then run `terraform destroy` in the foundation. Setting it up again starts from step 1, with new name servers.

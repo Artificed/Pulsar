@@ -75,7 +75,7 @@ check_registry() {
   done <<<"$images"
   if [[ -n $missing ]]; then
     echo "The images of these services aren't in ECR: $missing." >&2
-    echo "Set their tags in $overlay back to set-by-pipeline on GitHub, and the pipeline builds them again." >&2
+    echo "Run the Pipeline workflow from the Actions tab on GitHub to build them again." >&2
     exit 1
   fi
 }
