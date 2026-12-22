@@ -9,8 +9,6 @@ fi
 
 repository=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cluster=pulsar
-account=123456789012
-domain=pulsar.example.com
 
 export AWS_PAGER="" AWS_REGION=ap-southeast-3 KUBECONFIG="$HOME/.kube/pulsar-eks"
 
@@ -319,9 +317,9 @@ clean_up() {
   rm -r "$scratch"
 }
 
-current_account=$(aws sts get-caller-identity --query Account --output text)
-if [[ $current_account != "$account" ]]; then
-  echo "The AWS CLI is logged in to account $current_account, but the cluster is in $account." >&2
+account=$(aws sts get-caller-identity --query Account --output text)
+if ! domain=$(aws ssm get-parameter --name "/$cluster/domain" --query Parameter.Value --output text); then
+  echo "Couldn't read the domain from the parameter /$cluster/domain in account $account. If the cluster is in another account, log in to that one first." >&2
   exit 1
 fi
 
