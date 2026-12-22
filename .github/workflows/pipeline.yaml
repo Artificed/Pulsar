@@ -303,14 +303,14 @@ jobs:
         if: steps.image.outputs.pushed != 'true'
         env:
           BUILDX_BUILDER: ${{ steps.buildx.outputs.name }}
-          REGISTRY: ${{ steps.ecr.outputs.registry }}/pulsar
-          TAG: ${{ steps.image.outputs.tag }}
+          IMAGE: ${{ steps.ecr.outputs.registry }}/pulsar/${{ matrix.service }}:${{ steps.image.outputs.tag }}
         run: |
-          scripts/build-image.sh "$REGISTRY" "$SERVICE" "$TAG" \
+          scripts/build-image.sh "$SERVICE" "$IMAGE" \
             --load \
             --platform linux/arm64 \
             --cache-from "type=gha,scope=$SERVICE" \
             --cache-to "type=gha,mode=max,scope=$SERVICE"
+          docker push "$IMAGE"
 
   build-proxmox:
     name: Build the images for Proxmox
@@ -341,7 +341,9 @@ jobs:
       - name: Build, scan and push the images
         run: |
           for service in $SERVICES; do
-            scripts/build-image.sh registry.pulsar.local/pulsar "$service" "$(scripts/image-tag.sh "$service")"
+            image=registry.pulsar.local/pulsar/$service:$(scripts/image-tag.sh "$service")
+            scripts/build-image.sh "$service" "$image"
+            docker push "$image"
           done
 
   release:
