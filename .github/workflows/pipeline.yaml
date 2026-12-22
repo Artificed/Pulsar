@@ -363,28 +363,38 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Point the manifests at the new images
+      - name: Point the manifests at the new images for Argo CD to roll out
         run: |
-          release() {
-            for service in $2; do
-              tag=$(scripts/image-tag.sh "$service")
-              service=$service tag=$tag yq --inplace '(.images[] | select(.name == strenv(service))).newTag = strenv(tag)' "kubernetes/apps/overlays/$1/kustomization.yaml"
-            done
-          }
-          release eks "$EKS_SERVICES"
-          release proxmox "$PROXMOX_SERVICES"
+          images=()
+          for service in $EKS_SERVICES; do
+            images+=("eks $service $(scripts/image-tag.sh "$service")")
+          done
+          for service in $PROXMOX_SERVICES; do
+            images+=("proxmox $service $(scripts/image-tag.sh "$service")")
+          done
 
-      - name: Push the release for Argo CD to roll out
-        run: |
-          if git diff --quiet; then
-            exit 0
-          fi
-          services=$(jq --raw-output --null-input '$ARGS.positional | unique | join(", ")' --args $EKS_SERVICES $PROXMOX_SERVICES)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit --all --message "chore(release): deploy $services"
+          export service tag
+
           for attempt in 1 2 3; do
-            git pull --rebase origin main
+            git fetch origin main
+            git reset --hard origin/main
+            deployed=()
+            for image in "${images[@]}"; do
+              read -r cluster service tag <<<"$image"
+              overlay=kubernetes/apps/overlays/$cluster/kustomization.yaml
+              released=$(yq '.images[] | select(.name == strenv(service)) | .newTag' "$overlay")
+              if ! git merge-base --is-ancestor "$tag" "$released" 2>/dev/null; then
+                yq --inplace '(.images[] | select(.name == strenv(service))).newTag = strenv(tag)' "$overlay"
+                deployed+=("$service")
+              fi
+            done
+            if ((${#deployed[@]} == 0)); then
+              exit 0
+            fi
+            services=$(jq --raw-output --null-input '$ARGS.positional | unique | join(", ")' --args "${deployed[@]}")
+            git commit --all --message "chore(release): deploy $services"
             if git push origin HEAD:main; then
               exit 0
             fi
