@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - ../../../platform/resources
   - nodes.yaml
+  - storage-class.yaml

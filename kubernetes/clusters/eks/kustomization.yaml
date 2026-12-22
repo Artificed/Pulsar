@@ -21,3 +21,24 @@ patches:
       - op: replace
         path: /spec/source/path
         value: kubernetes/clusters/eks/platform
+  - target:
+      kind: Application
+      name: kube-prometheus-stack
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/eks/values/kube-prometheus-stack.yaml
+  - target:
+      kind: Application
+      name: loki
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/eks/values/loki.yaml
+  - target:
+      kind: Application
+      name: tempo
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/eks/values/tempo.yaml
