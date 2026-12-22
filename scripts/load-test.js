@@ -36,6 +36,7 @@ const windows = Math.ceil((toSeconds(duration) + GRACEFUL_STOP_SECONDS) / WINDOW
 
 const failed = new Rate('failed');
 const time = new Trend('time', true);
+const successTimes = new Trend('success_times');
 const failureTimes = new Trend('failure_times');
 
 export const options = {
@@ -57,7 +58,10 @@ export const options = {
     ...Object.fromEntries(ROUTES.map((route) => [`failed{route:${route}}`, ['rate>=0']])),
     ...Object.fromEntries(ROUTES.map((route) => [`time{route:${route}}`, ['max>=0']])),
     ...Object.fromEntries(
-      Array.from({ length: windows }, (_, window) => [`failure_times{window:${window}}`, ['max>=0']]),
+      Array.from({ length: windows }, (_, window) => [
+        [`success_times{window:${window}}`, ['max>=0']],
+        [`failure_times{window:${window}}`, ['max>=0']],
+      ]).flat(),
     ),
   },
 };
@@ -177,11 +181,12 @@ function send(route, path, request) {
     return response;
   }
   const worked = response.status === 200;
+  const window = String(Math.floor((start - exec.scenario.startTime) / 1000 / WINDOW_SECONDS));
   failed.add(!worked, { route });
   if (worked) {
     time.add(end - start, { route });
+    successTimes.add(start, { window });
   } else {
-    const window = String(Math.floor((start - exec.scenario.startTime) / 1000 / WINDOW_SECONDS));
     failureTimes.add(start, { window });
     failureTimes.add(end, { window });
     console.error(`${clock(start)} ${route} failed after ${end - start} ms: ${describe(response)}`);
@@ -249,9 +254,22 @@ function longestFailure(metrics) {
       start: new Date(longest.start).toISOString(),
       end: new Date(longest.end).toISOString(),
       seconds: round((longest.end - longest.start) / 1000, 1),
+      requests: longest.failures + successesBetween(metrics, longest.start, longest.end),
       failures: longest.failures,
     }
   );
+}
+
+function successesBetween(metrics, start, end) {
+  let successes = 0;
+  for (let window = 0; window < windows; window++) {
+    const { count, min, max } = metrics[`success_times{window:${window}}`].values;
+    const overlap = Math.min(end, max) - Math.max(start, min);
+    if (overlap > 0) {
+      successes += (count * overlap) / (max - min);
+    }
+  }
+  return Math.round(successes);
 }
 
 function report(summary) {
@@ -267,9 +285,9 @@ function report(summary) {
 
   const lines = ['', ...table, '', 'p95 and p99 are for the requests that worked and include connecting.'];
   if (summary.longestFailure) {
-    const { start, end, seconds, failures } = summary.longestFailure;
+    const { start, end, seconds, requests, failures } = summary.longestFailure;
     lines.push(
-      `The longest stretch of failures took ${seconds} seconds, from ${clock(start)} to ${clock(end)}, with ${count(failures, 'failed request')}.`,
+      `The longest stretch of failures took ${seconds} seconds, from ${clock(start)} to ${clock(end)}, and ${failures} of about ${count(requests, 'request')} in it failed.`,
     );
   } else {
     lines.push('No request failed.');
