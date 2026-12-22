@@ -283,17 +283,21 @@ jobs:
       matrix:
         service: ${{ fromJSON(needs.changes.outputs.eks) }}
     env:
+      AWS_REGION: ap-southeast-3
+      AWS_ROLE_ARN: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/pulsar-github-ecr-push
+      AWS_WEB_IDENTITY_TOKEN_FILE: /tmp/aws-token
       SERVICE: ${{ matrix.service }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - name: Log in to AWS
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
-        with:
-          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/pulsar-github-ecr-push
-          aws-region: ap-southeast-3
+      - name: Get a token for AWS
+        run: |
+          curl --fail --silent --show-error --max-time 10 --retry 3 \
+            --header "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" |
+            jq --exit-status --join-output .value >"$AWS_WEB_IDENTITY_TOKEN_FILE"
 
       - name: Check whether the image is already in ECR
         id: image
