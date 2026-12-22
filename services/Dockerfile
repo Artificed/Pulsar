@@ -8,6 +8,7 @@ RUN --mount=type=cache,target=/root/.gradle,sharing=locked ./gradlew ":${SERVICE
 RUN java -Djarmode=tools -jar "${SERVICE}/build/libs/app.jar" extract --layers --launcher --destination /extracted
 
 FROM eclipse-temurin:25-jre-noble
+RUN apt-get update --error-on=any && apt-get upgrade --yes && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /extracted/dependencies/ ./
 COPY --from=build /extracted/spring-boot-loader/ ./
