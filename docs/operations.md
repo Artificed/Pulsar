@@ -12,10 +12,10 @@ kubectl argo rollouts --namespace pulsar promote event-service --full
 kubectl argo rollouts --namespace pulsar abort event-service
 ```
 
-To go back to an earlier version, revert its release commit and push:
+To go back to an earlier version, revert the change itself and push. The pipeline then releases the old code as a new version.
 
 ```bash
-git log --oneline --grep 'chore(release)'
+git log --oneline -- services/event-service
 git revert <commit>
 git push
 ```
