@@ -385,10 +385,15 @@ jobs:
               read -r cluster service tag <<<"$image"
               overlay=kubernetes/apps/overlays/$cluster/kustomization.yaml
               released=$(yq '.images[] | select(.name == strenv(service)) | .newTag' "$overlay")
-              if ! git merge-base --is-ancestor "$tag" "$released" 2>/dev/null; then
-                yq --inplace '(.images[] | select(.name == strenv(service))).newTag = strenv(tag)' "$overlay"
-                deployed+=("$service")
+              if [[ $released == "$tag" ]]; then
+                continue
               fi
+              if git cat-file -e "$released^{commit}" 2>/dev/null && ! git merge-base --is-ancestor "$released" "$GITHUB_SHA"; then
+                echo "A newer $service is already on $cluster."
+                continue
+              fi
+              yq --inplace '(.images[] | select(.name == strenv(service))).newTag = strenv(tag)' "$overlay"
+              deployed+=("$service")
             done
             if ((${#deployed[@]} == 0)); then
               exit 0
