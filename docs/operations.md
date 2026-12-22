@@ -61,7 +61,7 @@ Kiali is then at http://localhost:20001, where you log in with the token, and Hu
 password=$(kubectl --namespace mongodb get secret mongodb-users --output jsonpath='{.data.MONGODB_CLUSTER_ADMIN_PASSWORD}' | base64 --decode)
 
 kubectl --namespace mongodb exec --stdin --tty pulsar-mongos-0 --container mongos -- \
-  mongosh --tls --tlsCAFile /etc/mongodb-ssl/ca.crt --username clusterAdmin --password "$password" --eval 'sh.status()'
+  mongosh --host localhost --tls --tlsCAFile /etc/mongodb-ssl/ca.crt --username clusterAdmin --password "$password" --eval 'sh.status()'
 ```
 
 If you change a script in `database`, push it and delete the old job. Argo CD creates the job again with the new script.
