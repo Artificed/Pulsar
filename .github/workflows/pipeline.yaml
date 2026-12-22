@@ -58,7 +58,7 @@ jobs:
             tag=$(scripts/image-tag.sh "$service")
             if [[ -n $BASE ]]; then
               git merge-base --is-ancestor "$tag" "$BASE" || selected+=("$service")
-            elif [[ $(service=$service yq '.images[] | select(.name == strenv(service)) | .newTag' kubernetes/apps/overlays/production/kustomization.yaml) != "$tag" ]]; then
+            elif [[ $(service=$service yq '.images[] | select(.name == strenv(service)) | .newTag' kubernetes/apps/overlays/proxmox/kustomization.yaml) != "$tag" ]]; then
               selected+=("$service")
             fi
           done
@@ -109,8 +109,23 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
 
-  test-infrastructure:
-    name: Test infrastructure
+  test-ansible:
+    name: Test Ansible
+    needs: changes
+    if: needs.changes.outputs.infrastructure == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check Ansible
+        working-directory: infrastructure/ansible
+        run: |
+          ansible-galaxy collection install --requirements-file requirements.yaml
+          ansible-playbook site.yaml --syntax-check
+
+  test-terraform:
+    name: Test Terraform
     needs: changes
     if: needs.changes.outputs.infrastructure == 'true'
     runs-on: ubuntu-24.04
@@ -122,40 +137,66 @@ jobs:
           terraform_version: 1.15.4
 
       - name: Check Terraform
-        working-directory: infrastructure/terraform/environments/production
+        working-directory: infrastructure/terraform
         run: |
-          terraform fmt -check -recursive ../..
-          terraform init -backend=false -input=false -lockfile=readonly
-          terraform validate
-          terraform test
+          terraform fmt -check -recursive
+          export TF_PLUGIN_CACHE_DIR=$RUNNER_TEMP/terraform-providers
+          mkdir "$TF_PLUGIN_CACHE_DIR"
+          for directory in proxmox eks/foundation eks/cluster; do
+            terraform -chdir="environments/$directory" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="environments/$directory" validate
+            terraform -chdir="environments/$directory" test
+          done
 
-      - name: Check Ansible
-        working-directory: infrastructure/ansible
-        run: |
-          ansible-galaxy collection install --requirements-file requirements.yaml
-          ansible-playbook site.yaml --syntax-check
+  test-manifests:
+    name: Test manifests
+    needs: changes
+    if: needs.changes.outputs.infrastructure == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Render the manifests
         run: |
-          for directory in apps/overlays/production argocd mongodb/resources observability platform/resources policies; do
+          directories=(
+            apps/overlays/eks
+            apps/overlays/proxmox
+            clusters/eks
+            clusters/eks/platform
+            clusters/eks/policies
+            clusters/proxmox
+            clusters/proxmox/platform
+            mongodb/resources
+            observability
+            policies
+          )
+          for directory in "${directories[@]}"; do
             kubectl kustomize "kubernetes/$directory" >/dev/null
           done
 
       - name: Render the charts
-        run: scripts/render-charts.sh
+        run: |
+          scripts/render-charts.sh proxmox 1.36.8
+          scripts/render-charts.sh eks 1.36.0
+          scripts/render-charts.sh eks 1.37.0
 
       - name: Check the scripts
         run: shellcheck scripts/*.sh
 
       - name: Render the services for the scan
-        run: kubectl kustomize kubernetes/apps/overlays/production >"$RUNNER_TEMP/pulsar.yaml"
+        run: |
+          mkdir "$RUNNER_TEMP/services"
+          for cluster in eks proxmox; do
+            kubectl kustomize "kubernetes/apps/overlays/$cluster" >"$RUNNER_TEMP/services/$cluster.yaml"
+          done
 
       - name: Scan the Terraform code and the Dockerfiles
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: config
           scan-ref: .
-          skip-dirs: kubernetes,infrastructure/ansible/.collections
+          skip-dirs: kubernetes
           severity: HIGH,CRITICAL
           exit-code: "1"
           version: v0.77.0
@@ -164,7 +205,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: config
-          scan-ref: ${{ runner.temp }}/pulsar.yaml
+          scan-ref: ${{ runner.temp }}/services
           severity: HIGH,CRITICAL
           exit-code: "1"
           version: v0.77.0
@@ -180,7 +221,9 @@ jobs:
     name: Build the images
     needs:
       - changes
-      - test-infrastructure
+      - test-ansible
+      - test-manifests
+      - test-terraform
       - test-services
       - test-web
     if: >-
@@ -228,7 +271,7 @@ jobs:
         run: |
           for service in $SERVICES; do
             service=$service tag=$(scripts/image-tag.sh "$service") \
-              yq --inplace '(.images[] | select(.name == strenv(service))).newTag = strenv(tag)' kubernetes/apps/overlays/production/kustomization.yaml
+              yq --inplace '(.images[] | select(.name == strenv(service))).newTag = strenv(tag)' kubernetes/apps/overlays/proxmox/kustomization.yaml
           done
 
       - name: Push the release for Argo CD to roll out
