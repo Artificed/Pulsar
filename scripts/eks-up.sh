@@ -1,0 +1,219 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2317,SC2329
+set -euo pipefail
+
+if [[ $# -ne 0 ]]; then
+  echo "usage: $0" >&2
+  exit 64
+fi
+
+repository=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+cluster=pulsar
+account=123456789012
+domain=pulsar.example.com
+app=https://app.$domain
+overlay=kubernetes/apps/overlays/eks/kustomization.yaml
+states='
+  def healthy: .status.health.status == "Healthy" and .metadata.annotations["argocd.argoproj.io/refresh"] == null;
+  def up: healthy and .status.sync.status == "Synced";'
+
+export AWS_PAGER="" AWS_REGION=ap-southeast-3 KUBECONFIG="$HOME/.kube/pulsar-eks"
+
+cluster_terraform() {
+  terraform -chdir="$repository/infrastructure/terraform/environments/eks/cluster" "$@"
+}
+
+public_address() {
+  local address octet='(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])'
+  address=$(curl --fail --silent --show-error --ipv4 --max-time 10 https://checkip.amazonaws.com) || return 1
+  [[ $address =~ ^$octet(\.$octet){3}$ ]] || return 1
+  echo "$address"
+}
+
+check_images() {
+  local url revision images unreleased
+  read -r url revision < <(jq --raw-output '
+    select(.kind == "Application" and .metadata.name == "root") | .spec.source | "\(.repoURL) \(.targetRevision)"
+  ' <<<"$applications")
+  git -C "$repository" fetch --quiet "$url" "$revision"
+  if ! images=$(git -C "$repository" show "FETCH_HEAD:$overlay" 2>/dev/null); then
+    echo "Argo CD installs what's on the $revision branch on GitHub, and $overlay isn't there yet." >&2
+    exit 1
+  fi
+  unreleased=$(awk '$2 == "name:" { name = $3 } $1 == "newTag:" && $2 == "set-by-pipeline" { print name }' <<<"$images")
+  if [[ -n $unreleased ]]; then
+    echo "The pipeline has to release these services for EKS first: ${unreleased//$'\n'/, }." >&2
+    echo "Set the repository variable DEPLOY_EKS to true and run the Pipeline workflow on $revision." >&2
+    exit 1
+  fi
+}
+
+check_account() {
+  local current
+  current=$(aws sts get-caller-identity --query Account --output text)
+  if [[ $current != "$account" ]]; then
+    echo "The AWS CLI is logged in to account $current, but the cluster belongs in $account." >&2
+    exit 1
+  fi
+}
+
+check_domain() {
+  if [[ $(dig +short NS "$domain") != *awsdns* ]]; then
+    echo "The NS records of $domain don't point at Route 53 yet. Add the name servers that the foundation printed at the provider of the domain. New records can take ten minutes to show up." >&2
+    exit 1
+  fi
+}
+
+allow_this_address() {
+  local address
+  [[ -z ${TF_VAR_admin_cidrs:-} ]] || return 0
+  if ! address=$(public_address); then
+    echo "Couldn't find out the public address of this computer. Set it by hand and try again:" >&2
+    echo "  export TF_VAR_admin_cidrs='[\"203.0.113.7/32\"]'" >&2
+    exit 1
+  fi
+  export TF_VAR_admin_cidrs="[\"$address/32\"]"
+}
+
+connect() {
+  local tries=30
+  aws eks update-kubeconfig --name "$cluster" --kubeconfig "$KUBECONFIG" >/dev/null
+  until kubectl --request-timeout=10s get --raw /readyz >/dev/null 2>&1; do
+    if ((--tries == 0)); then
+      echo "The Kubernetes API doesn't answer. It's open for $TF_VAR_admin_cidrs." >&2
+      exit 1
+    fi
+    sleep 10
+  done
+}
+
+install_argocd() {
+  local argument arguments=()
+  while IFS= read -r argument; do
+    arguments+=("$argument")
+  done < <(jq --raw-output --arg repository "$repository" '
+    select(.kind == "Application" and .metadata.name == "argocd")
+    | .spec.destination.namespace as $namespace
+    | .spec.sources[]
+    | select(.chart)
+    | .helm.releaseName, .chart,
+      "--repo", .repoURL,
+      "--version", .targetRevision,
+      "--namespace", $namespace,
+      (.helm.valueFiles[] | "--values", $repository + ltrimstr("$values"))
+  ' <<<"$applications")
+
+  if [[ -n $(helm list --namespace argocd --pending --short) ]]; then
+    helm uninstall argocd --namespace argocd --wait
+  fi
+  helm upgrade --install "${arguments[@]}" --create-namespace --take-ownership --wait --timeout 15m >/dev/null
+}
+
+start_applications() {
+  jq 'select(.kind == "AppProject" or .metadata.name == "root")' <<<"$applications" | kubectl apply --filename -
+  kubectl annotate applications.argoproj.io --all --namespace argocd --overwrite \
+    argocd.argoproj.io/refresh=normal >/dev/null
+}
+
+wait_for_applications() {
+  local total deadline latest state='{"items": []}' progress shown=""
+  total=$(jq --slurp 'map(select(.kind == "Application" and .metadata.name != "root")) | length' <<<"$applications")
+  deadline=$(($(date +%s) + 45 * 60))
+  while true; do
+    if latest=$(kubectl --request-timeout=10s get applications.argoproj.io --namespace argocd --output json 2>/dev/null); then
+      state=$latest
+      progress=$(jq --raw-output --argjson total "$total" "$states"'
+        [.items[] | select(.metadata.name != "root")]
+        | (map(select(up)) | length) as $done
+        | (map(select(up | not) | .metadata.name) | join(", ")) as $waiting
+        | "\($done) of \($total) applications are up."
+          + if $waiting == "" then "" else " Waiting for \($waiting)." end
+      ' <<<"$state")
+    else
+      progress="The Kubernetes API doesn't answer right now."
+    fi
+    if [[ $progress != "$shown" ]]; then
+      echo "$(date +%H:%M) $progress"
+      shown=$progress
+    fi
+    if jq --exit-status "$states"'any(.items[]; .metadata.name == "pulsar" and up) and all(.items[]; healthy)' <<<"$state" >/dev/null; then
+      return 0
+    fi
+    (($(date +%s) < deadline)) || break
+    sleep 15
+  done
+  echo "These applications still aren't up after 45 minutes:" >&2
+  jq --raw-output "$states"'
+    .items[]
+    | select(up | not)
+    | (.status.conditions[0].message
+      // (.status.operationState | select(.phase != "Succeeded") | .message)
+      // "") as $message
+    | "  \(.metadata.name): \(.status.sync.status // "Unknown"), \(.status.health.status // "Unknown")"
+      + if $message == "" then "" else ", \($message | split("\n")[0][:300])" end
+  ' <<<"$state" >&2
+  return 1
+}
+
+wait_for_app() {
+  local tries=20
+  echo "Waiting for $app to answer."
+  until curl --fail --silent --output /dev/null --max-time 10 "$app"; do
+    if ((--tries == 0)); then
+      echo "$app doesn't answer yet. This shows whether it's still waiting for its certificate:" >&2
+      echo "  KUBECONFIG=~/.kube/pulsar-eks kubectl --namespace istio-ingress describe certificate,challenge" >&2
+      return 1
+    fi
+    sleep 15
+  done
+}
+
+show_dashboards() {
+  cat <<'EOF'
+
+Run this first in every terminal you use for the cluster:
+  export KUBECONFIG=~/.kube/pulsar-eks
+
+Argo CD is at http://localhost:8080 with the user admin while this runs:
+  kubectl --namespace argocd port-forward service/argocd-server 8080:80
+
+Grafana is at http://localhost:3000 with the user monitoring while this runs:
+  kubectl --namespace observability port-forward service/kube-prometheus-stack-grafana 3000:80
+
+These print the two passwords:
+  kubectl --namespace argocd get secret argocd-initial-admin-secret --output jsonpath='{.data.password}' | base64 --decode
+  kubectl --namespace observability get secret grafana-admin --output jsonpath='{.data.admin-password}' | base64 --decode
+EOF
+}
+
+show_reminder() {
+  echo
+  echo "The cluster costs money while it runs, so delete it with scripts/eks-down.sh when you're done."
+}
+
+applications=$("$repository/scripts/applications.sh" eks)
+check_images
+check_account
+check_domain
+allow_this_address
+if command -v caffeinate >/dev/null; then
+  caffeinate -i -w $$ &
+fi
+
+cluster_terraform init -input=false -backend-config=backend.hcl
+trap show_reminder EXIT
+cluster_terraform apply
+
+echo "Installing Argo CD."
+connect
+install_argocd
+start_applications
+
+echo "Argo CD installs the rest now."
+if ! wait_for_applications || ! wait_for_app; then
+  show_dashboards
+  exit 1
+fi
+echo
+echo "The app is at $app"
+show_dashboards
