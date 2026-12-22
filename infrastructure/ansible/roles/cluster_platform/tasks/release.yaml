@@ -1,10 +1,10 @@
-- name: "Install {{ item.metadata.name }}"
+- name: "Install {{ item }}"
   kubernetes.core.helm:
-    name: "{{ item.metadata.name }}"
+    name: "{{ item }}"
     chart_ref: "{{ cluster_platform_chart.chart }}"
     chart_repo_url: "{{ cluster_platform_chart.repoURL }}"
     chart_version: "{{ cluster_platform_chart.targetRevision }}"
-    release_namespace: "{{ item.spec.destination.namespace }}"
+    release_namespace: "{{ cluster_platform_applications[item].spec.destination.namespace }}"
     create_namespace: true
     values_files: "{{ cluster_platform_values }}"
     timeout: 15m
@@ -14,5 +14,5 @@
   retries: 2
   until: cluster_platform_release is succeeded
   vars:
-    cluster_platform_chart: "{{ item.spec.sources[0] }}"
-    cluster_platform_values: "{{ item.spec.sources[0].helm.valueFiles | default([]) | map('replace', '$values', cluster_platform_directory) | list }}"
+    cluster_platform_chart: "{{ cluster_platform_applications[item].spec.sources[0] }}"
+    cluster_platform_values: "{{ cluster_platform_chart.helm.valueFiles | default([]) | map('replace', '$values', cluster_platform_directory) | list }}"
