@@ -307,6 +307,8 @@ destroy() {
       return 0
     fi
     echo "Terraform couldn't delete everything on try $try of 3."
+    echo "If it says the state is locked and no other Terraform is running, unlock it in another window with the ID it shows:"
+    echo "  terraform -chdir=infrastructure/terraform/environments/eks/cluster force-unlock ID"
     sleep 60
   done
   return 1
