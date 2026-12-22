@@ -30,7 +30,7 @@ The cluster is meant to run for a few hours and get deleted again, while the ima
 
 Proxmox uses the same applications, policies and dashboards from this repository. These layers are different:
 
-![Proxmox architecture](docs/images/architecture.png)
+![Proxmox architecture](docs/images/architecture-proxmox.png)
 
 | Layer | Built with | What it does |
 |---|---|---|

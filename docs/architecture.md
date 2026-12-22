@@ -80,7 +80,7 @@ The chat asks `auth-service` who the token belongs to, then passes it on to the 
 
 ## Proxmox
 
-![Proxmox architecture](images/architecture.png)
+![Proxmox architecture](images/architecture-proxmox.png)
 
 ### Network
 
