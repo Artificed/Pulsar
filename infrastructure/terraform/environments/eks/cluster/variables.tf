@@ -47,9 +47,3 @@ variable "azs" {
   type        = list(string)
   default     = ["ap-southeast-3a", "ap-southeast-3b", "ap-southeast-3c"]
 }
-
-variable "domain" {
-  description = "Domain the app is served under."
-  type        = string
-  default     = "pulsar.example.com"
-}

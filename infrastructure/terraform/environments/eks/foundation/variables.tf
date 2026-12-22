@@ -29,9 +29,13 @@ variable "github_repository" {
 }
 
 variable "domain" {
-  description = "Domain the app is served under."
+  description = "Domain the app is served under, such as pulsar.example.com."
   type        = string
-  default     = "pulsar.example.com"
+
+  validation {
+    condition     = can(regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+$", var.domain))
+    error_message = "The domain has to look like pulsar.example.com."
+  }
 }
 
 variable "budget_email" {

@@ -18,6 +18,7 @@ mock_provider "aws" {
 
 variables {
   budget_email = "you@example.com"
+  domain       = "pulsar.example.com"
 }
 
 run "only_the_main_branch_can_push_images" {
@@ -142,6 +143,30 @@ run "generated_secrets_fit_the_apps_that_use_them" {
     ])
     error_message = "Generated secrets need at least 32 characters and can only have letters and digits."
   }
+}
+
+run "the_domain_is_saved_for_the_cluster" {
+  command = plan
+
+  assert {
+    condition     = aws_route53_zone.main.name == "pulsar.example.com"
+    error_message = "The zone has to be for the domain of the app."
+  }
+
+  assert {
+    condition     = aws_ssm_parameter.domain.name == "/pulsar/domain" && aws_ssm_parameter.domain.insecure_value == "pulsar.example.com"
+    error_message = "The cluster and the scripts read the domain from this parameter."
+  }
+}
+
+run "refuses_an_address_instead_of_a_domain" {
+  command = plan
+
+  variables {
+    domain = "https://pulsar.example.com"
+  }
+
+  expect_failures = [var.domain]
 }
 
 run "backups_stay_private" {
