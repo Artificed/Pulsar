@@ -9,9 +9,6 @@ fi
 
 repository=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cluster=pulsar
-account=123456789012
-domain=pulsar.example.com
-app=https://app.$domain
 overlay=kubernetes/apps/overlays/eks/kustomization.yaml
 states='
   def settled:
@@ -57,13 +54,16 @@ check_images() {
   fi
 }
 
-check_account() {
-  local current
-  current=$(aws sts get-caller-identity --query Account --output text)
-  if [[ $current != "$account" ]]; then
-    echo "The AWS CLI is logged in to account $current, but the cluster belongs in $account." >&2
+read_settings() {
+  local account
+  account=$(aws sts get-caller-identity --query Account --output text)
+  if ! domain=$(aws ssm get-parameter --name "/$cluster/domain" --query Parameter.Value --output text); then
+    echo "Couldn't read the domain from the parameter /$cluster/domain in account $account. The foundation creates it, see docs/eks.md." >&2
     exit 1
   fi
+  host=app.$domain
+  app=https://$host
+  registry=$account.dkr.ecr.$AWS_REGION.amazonaws.com
 }
 
 check_registry() {
@@ -143,7 +143,16 @@ install_argocd() {
 }
 
 start_applications() {
-  jq 'select(.kind == "AppProject" or .metadata.name == "root")' <<<"$applications" | kubectl apply --filename -
+  jq --arg host "$host" --arg registry "$registry" '
+    ({apiVersion: "v1", kind: "ConfigMap", metadata: {name: "settings"}, data: {$host, $registry}} | tojson) as $settings
+    | select(.kind == "AppProject" or .metadata.name == "root")
+    | if .kind == "Application" then
+        .spec.source.kustomize.patches = [{
+          target: {kind: "Application", name: "platform-resources|policies|pulsar"},
+          patch: ([{op: "add", path: "/spec/source/kustomize", value: {patches: [{patch: $settings}]}}] | tojson)
+        }]
+      else . end
+  ' <<<"$applications" | kubectl apply --filename -
   kubectl annotate applications.argoproj.io --all --namespace argocd --overwrite \
     argocd.argoproj.io/refresh=normal >/dev/null
 }
@@ -226,7 +235,7 @@ show_reminder() {
 
 applications=$("$repository/scripts/applications.sh" eks)
 check_images
-check_account
+read_settings
 check_domain
 check_registry
 allow_this_address
