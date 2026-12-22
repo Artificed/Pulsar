@@ -112,7 +112,7 @@ k6 run scripts/load-test.js
 
 For an hour, it sends 20 requests a second from visitors who look at events, book seats and cancel them again. Press Ctrl+C to end it earlier. It then prints how many requests failed on each route and how long the longest stretch of failures took, and saves the same numbers in `load-test.json`.
 
-To change the length or the number of requests a second, put `DURATION=10m` or `RATE=50` in front of the command.
+To change the length or the number of requests a second, put `DURATION=10m` or `RATE=50` in front of the command. The computer has to stay awake while it runs. On a Mac, `caffeinate -i` in front of `k6` takes care of that.
 
 ## Upgrade Kubernetes
 
@@ -129,9 +129,9 @@ EKS goes up one minor version at a time. This goes from 1.36 to 1.37.
      --query 'insights[].[name, kubernetesVersion, insightStatus.status]' --output table
    ```
 
-2. Start the load test in another terminal with `DURATION=2h`, and don't release anything until the upgrade is done.
+2. Start the load test in another terminal with `DURATION=4h`, and don't release anything until the upgrade is done.
 3. Set the default of `kubernetes_version` in `infrastructure/terraform/environments/eks/cluster/variables.tf` to `1.37` and run `scripts/eks-up.sh` again. Terraform upgrades the control plane first, then the add-ons and the managed nodes.
-4. Karpenter notices the new version and replaces its own nodes one at a time. The upgrade is done when every node shows it.
+4. Karpenter notices the new version and replaces its own nodes one at a time. The upgrade is done when every node shows it, and Ctrl+C then ends the load test.
 
    ```bash
    export KUBECONFIG=~/.kube/pulsar-eks
