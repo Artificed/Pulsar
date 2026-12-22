@@ -3,14 +3,39 @@ kind: Application
 metadata:
   name: root
   namespace: argocd
-  annotations:
-    argocd.argoproj.io/hook: Skip
 spec:
   project: platform
   source:
     repoURL: https://github.com/Artificed/Pulsar.git
     targetRevision: main
     path: kubernetes/clusters/eks
+    kustomize:
+      patches:
+        - target:
+            kind: Application
+            name: platform-resources|policies|pulsar
+          patch: |-
+            - op: add
+              path: /spec/source/kustomize
+              value:
+                patches:
+                  - patch: |-
+                      apiVersion: v1
+                      kind: ConfigMap
+                      metadata:
+                        name: settings
+                      data:
+                        host: HOST
+                        registry: REGISTRY
+        - target:
+            kind: Application
+            name: mongodb
+          patch: |-
+            - op: add
+              path: /spec/sources/0/helm/parameters
+              value:
+                - name: backup.storages.s3.s3.bucket
+                  value: BACKUP_BUCKET
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

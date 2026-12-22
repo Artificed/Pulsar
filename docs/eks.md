@@ -42,7 +42,11 @@ terraform plan -out=foundation.tfplan
 terraform apply foundation.tfplan
 ```
 
-It prints four name servers. Add them as `NS` records for `pulsar.example.com` at the provider that hosts `example.com`. For a domain you bought at Route 53 and use without a subdomain, change its name servers to these four instead, which can take two days, and delete the zone AWS made for it.
+It prints four name servers. Add them as `NS` records for `pulsar.example.com` at the provider that hosts `example.com`. For a domain you bought at Route 53 and use without a subdomain, change its name servers to these four instead, which can take two days, and delete the zone AWS made for it. This prints the four name servers once the records work:
+
+```bash
+dig +short NS pulsar.example.com
+```
 
 AWS also sends a mail to the address for the budget alert. Open its link within 12 hours while you're logged in to the same AWS account, and check that the console shows the address as Active. Until then, no alert gets sent.
 
@@ -79,7 +83,7 @@ Put the state bucket in this `backend.hcl` too, then start the script.
 scripts/eks-up.sh
 ```
 
-It stops right away when the images or the `NS` records are still missing. Otherwise it shows the Terraform plan and creates the network, the cluster and the first nodes once you type `yes`. Then it installs Argo CD, which installs everything else from `main`, and prints the address of the app once it's up.
+It shows the Terraform plan and creates the network, the cluster and the first nodes once you type `yes`. Then it installs Argo CD, which installs everything else from `main`, and prints the address of the app and a command that shows how far Argo CD is.
 
 Some applications show as Degraded on the way there because they wait for others. If the script stops, run it again. It continues from there, unless AWS was still creating the cluster, because then Terraform deletes that one first and starts over. When a fix you pushed doesn't reach an application that's stuck, [end its sync](operations.md#change-the-platform). The Kubernetes API only answers the address the script was started from, so run it again when yours changes too.
 
@@ -94,6 +98,12 @@ terraform -chdir=infrastructure/terraform/environments/eks/cluster force-unlock 
 ```
 
 If it then says that something already exists, the last run was cut off before Terraform could write that down. Delete it in the AWS console and run the script once more.
+
+When the run was cut off while Helm was installing Argo CD, the next one says that another operation is in progress. Remove the unfinished install and run the script again.
+
+```bash
+KUBECONFIG=~/.kube/pulsar-eks helm uninstall argocd --namespace argocd
+```
 
 ## Open the dashboards
 

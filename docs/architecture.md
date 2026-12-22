@@ -12,7 +12,7 @@ Terraform generates the passwords and stores them in Parameter Store, and Extern
 
 Let's Encrypt issues the certificate of the app, and cert-manager proves the domain with a DNS record. MongoDB's certificates come from a certificate authority that every new cluster makes for itself, and trust-manager copies its public certificate to the services.
 
-The AWS account number, the domain and the name of the backup bucket aren't in Git. `scripts/eks-up.sh` reads them from AWS and adds them to the root application as patches, which replace the examples in `kubernetes/clusters/eks`.
+The AWS account number, the domain and the name of the backup bucket aren't in Git. `scripts/eks-up.sh` reads them from AWS and puts them into the root application, which uses them in place of the examples in `kubernetes/clusters/eks`.
 
 ## Service mesh
 
