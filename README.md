@@ -86,7 +86,7 @@ In both screenshots, the event service was stopped for 40 seconds, which is wher
 | `kubernetes/observability` | Monitoring stack, dashboards and alerts |
 | `kubernetes/apps` | Deployments, canary rollouts, autoscaling, routes and access rules, with the image tags of each cluster |
 | `.github/workflows` | Tests, image builds and releases |
-| `scripts` | Image builds, scans and tags, chart rendering, starting and deleting the EKS cluster, and the load test |
+| `scripts` | Image builds and scans, chart rendering, starting and deleting the EKS cluster, and the load test |
 | `database` | Sharding script and seed data |
 | `services`, `proto` | Auth, user, event and booking services and their gRPC contracts |
 | `apps/web` | Next.js frontend and the chat route |
@@ -107,7 +107,7 @@ In both screenshots, the event service was stopped for 40 seconds, which is wher
 2. Create the Proxmox cluster and its shared storage.
 3. Run `terraform apply` to create the VMs.
 4. Run `ansible-playbook site.yaml` to set up the servers and the cluster and start Argo CD, which installs everything else.
-5. Turn on deployments in the GitHub settings. Every push to `main` then releases the services it changed.
+5. Turn on deployments in the GitHub settings and run the pipeline, which builds the images.
 
 ### Guides
 

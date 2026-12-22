@@ -36,7 +36,7 @@ Argo CD installs everything on the cluster from this repository and puts back wh
 
 `kubernetes/argocd` has the applications both clusters share. `kubernetes/clusters/eks` and `kubernetes/clusters/proxmox` add the ones only that cluster needs, along with its settings, storage, certificates and gateway.
 
-The pipeline never touches the cluster. It builds an image for each service whose code changed, tags it with the commit that last changed that service and commits the tag, and Argo CD rolls out that commit.
+The pipeline never touches the cluster. It builds an image for each service whose code changed, tags it with the commit it was built from and commits the new tag to `main`, and Argo CD rolls it out.
 
 Each service is an Argo Rollouts canary. A new version gets 10%, 25% and then 50% of requests for 90 seconds each, with Istio splitting the traffic from outside and from other services between the stable and the canary version. Argo Rollouts reads the canary's error rate from Prometheus every 30 seconds, and when more than 1% of its requests fail, all traffic goes back to the stable version and the canary is removed.
 

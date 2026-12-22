@@ -27,22 +27,37 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      eks: ${{ steps.select.outputs.eks }}
-      infrastructure: ${{ github.event_name != 'pull_request' || steps.filter.outputs.infrastructure == 'true' }}
-      java: ${{ steps.select.outputs.java }}
-      proxmox: ${{ steps.select.outputs.proxmox }}
-      services: ${{ steps.select.outputs.services }}
-      web: ${{ steps.select.outputs.web }}
+      infrastructure: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.infrastructure == 'true' }}
+      java: ${{ steps.services.outputs.java }}
+      services: ${{ steps.services.outputs.all }}
+      web: ${{ contains(fromJSON(steps.services.outputs.all), 'web') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
 
       - id: filter
-        if: github.event_name == 'pull_request'
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
           filters: |
+            auth-service:
+              - &java
+                - .dockerignore
+                - proto/**
+                - services/*
+                - services/build-logic/**
+                - services/contracts/**
+                - services/gradle/**
+              - services/auth-service/**
+            booking-service:
+              - *java
+              - services/booking-service/**
+            event-service:
+              - *java
+              - services/event-service/**
+            user-service:
+              - *java
+              - services/user-service/**
+            web:
+              - apps/web/**
             infrastructure:
               - .github/workflows/**
               - apps/web/Dockerfile
@@ -53,44 +68,12 @@ jobs:
               - scripts/**
               - services/Dockerfile
 
-      - id: select
+      - id: services
         env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-          BUILD_ALL: ${{ github.event_name == 'workflow_dispatch' }}
-          DEPLOY_EKS: ${{ github.event_name != 'pull_request' && vars.DEPLOY_EKS == 'true' }}
-          DEPLOY_PROXMOX: ${{ github.event_name != 'pull_request' && vars.DEPLOY_PROXMOX == 'true' }}
+          CHANGES: ${{ github.event_name == 'workflow_dispatch' && '["auth-service","booking-service","event-service","user-service","web"]' || steps.filter.outputs.changes }}
         run: |
-          released() {
-            service=$2 yq '.images[] | select(.name == strenv(service)) | .newTag' "kubernetes/apps/overlays/$1/kustomization.yaml"
-          }
-          list() {
-            jq --compact-output --null-input '$ARGS.positional' --args "$@"
-          }
-
-          changed=() eks=() proxmox=()
-          for service in user-service event-service auth-service booking-service web; do
-            tag=$(scripts/image-tag.sh "$service")
-            if [[ $DEPLOY_EKS == true && ($BUILD_ALL == true || $(released eks "$service") != "$tag") ]]; then
-              eks+=("$service")
-            fi
-            if [[ $DEPLOY_PROXMOX == true && ($BUILD_ALL == true || $(released proxmox "$service") != "$tag") ]]; then
-              proxmox+=("$service")
-            fi
-            if [[ $DEPLOY_EKS == false && $DEPLOY_PROXMOX == false ]]; then
-              if [[ -z $BASE ]] || ! git merge-base --is-ancestor "$tag" "$BASE"; then
-                changed+=("$service")
-              fi
-            fi
-          done
-
-          tested=$(list "${changed[@]}" "${eks[@]}" "${proxmox[@]}" | jq --compact-output unique)
-          {
-            echo "eks=$(list "${eks[@]}")"
-            echo "java=$(jq --compact-output 'map(select(. != "web"))' <<<"$tested")"
-            echo "proxmox=$(list "${proxmox[@]}")"
-            echo "services=$tested"
-            echo "web=$(jq 'index("web") != null' <<<"$tested")"
-          } >>"$GITHUB_OUTPUT"
+          echo "all=$(jq --compact-output '. - ["infrastructure"]' <<<"$CHANGES")" >>"$GITHUB_OUTPUT"
+          echo "java=$(jq --compact-output '. - ["infrastructure", "web"]' <<<"$CHANGES")" >>"$GITHUB_OUTPUT"
 
   test-services:
     name: Test ${{ matrix.service }}
@@ -257,10 +240,9 @@ jobs:
       - test-web
     if: >-
       !cancelled() && !failure() && !contains(needs.*.result, 'cancelled')
-      && vars.DEPLOY_EKS == 'true'
-      && github.event_name != 'pull_request'
       && github.ref == 'refs/heads/main'
-      && needs.changes.outputs.eks != '[]'
+      && vars.DEPLOY_EKS == 'true'
+      && needs.changes.outputs.services != '[]'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     permissions:
@@ -269,51 +251,39 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: ${{ fromJSON(needs.changes.outputs.eks) }}
+        service: ${{ fromJSON(needs.changes.outputs.services) }}
     env:
       AWS_REGION: ap-southeast-3
       AWS_ROLE_ARN: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/pulsar-github-ecr-push
       AWS_WEB_IDENTITY_TOKEN_FILE: /tmp/aws-token
-      SERVICE: ${{ matrix.service }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
 
       - name: Get a token for AWS
         run: |
-          curl --fail --silent --show-error --max-time 10 --retry 3 \
+          curl --fail --silent --show-error \
             --header "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" |
-            jq --exit-status --join-output .value >"$AWS_WEB_IDENTITY_TOKEN_FILE"
-
-      - name: Check whether the image is already in ECR
-        id: image
-        run: |
-          tag=$(scripts/image-tag.sh "$SERVICE")
-          echo "tag=$tag" >>"$GITHUB_OUTPUT"
-          if result=$(aws ecr describe-images --repository-name "pulsar/$SERVICE" --image-ids "imageTag=$tag" 2>&1); then
-            echo "pushed=true" >>"$GITHUB_OUTPUT"
-          elif [[ $result != *ImageNotFoundException* ]]; then
-            echo "$result" >&2
-            exit 1
-          fi
+            jq --join-output .value >"$AWS_WEB_IDENTITY_TOKEN_FILE"
 
       - name: Log in to ECR
-        if: steps.image.outputs.pushed != 'true'
         id: ecr
         uses: aws-actions/amazon-ecr-login@03f1aad4c6c7ffd436567f42f9384779290529bd # v2.1.7
 
       - name: Build, scan and push the image
-        if: steps.image.outputs.pushed != 'true'
         env:
-          IMAGE: ${{ steps.ecr.outputs.registry }}/pulsar/${{ matrix.service }}:${{ steps.image.outputs.tag }}
+          IMAGE: ${{ steps.ecr.outputs.registry }}/pulsar/${{ matrix.service }}:${{ github.sha }}
+          SERVICE: ${{ matrix.service }}
         run: |
-          scripts/build-image.sh "$SERVICE" "$IMAGE"
-          docker push "$IMAGE"
+          if aws ecr describe-images --repository-name "pulsar/$SERVICE" --image-ids "imageTag=$GITHUB_SHA" >/dev/null 2>&1; then
+            echo "The image of this commit is already in ECR."
+          else
+            scripts/build-image.sh "$SERVICE" "$IMAGE"
+            docker push "$IMAGE"
+          fi
 
   build-proxmox:
-    name: Build the images for Proxmox
+    name: Build ${{ matrix.service }} for Proxmox
     needs:
       - changes
       - test-ansible
@@ -323,30 +293,27 @@ jobs:
       - test-web
     if: >-
       !cancelled() && !failure() && !contains(needs.*.result, 'cancelled')
-      && vars.DEPLOY_PROXMOX == 'true'
-      && github.event_name != 'pull_request'
       && github.ref == 'refs/heads/main'
-      && needs.changes.outputs.proxmox != '[]'
+      && vars.DEPLOY_PROXMOX == 'true'
+      && needs.changes.outputs.services != '[]'
     runs-on:
       - self-hosted
       - pulsar
-    timeout-minutes: 60
-    env:
-      SERVICES: ${{ join(fromJSON(needs.changes.outputs.proxmox), ' ') }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.changes.outputs.services) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
 
-      - name: Build, scan and push the images
+      - name: Build, scan and push the image
+        env:
+          IMAGE: registry.pulsar.local/pulsar/${{ matrix.service }}:${{ github.sha }}
+          SERVICE: ${{ matrix.service }}
         run: |
-          for service in $SERVICES; do
-            image=registry.pulsar.local/pulsar/$service:$(scripts/image-tag.sh "$service")
-            if ! docker pull --quiet "$image" 2>/dev/null; then
-              scripts/build-image.sh "$service" "$image"
-              docker push "$image"
-            fi
-          done
+          scripts/build-image.sh "$SERVICE" "$IMAGE"
+          docker push "$IMAGE"
 
   release:
     name: Release
@@ -361,52 +328,22 @@ jobs:
       contents: write
     environment: production
     env:
-      EKS_SERVICES: ${{ needs.build-eks.result == 'success' && join(fromJSON(needs.changes.outputs.eks), ' ') || '' }}
-      PROXMOX_SERVICES: ${{ needs.build-proxmox.result == 'success' && join(fromJSON(needs.changes.outputs.proxmox), ' ') || '' }}
+      CLUSTERS: ${{ needs.build-eks.result == 'success' && 'eks' || '' }} ${{ needs.build-proxmox.result == 'success' && 'proxmox' || '' }}
+      SERVICES: ${{ join(fromJSON(needs.changes.outputs.services), ' ') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          ref: main
 
       - name: Point the manifests at the new images for Argo CD to roll out
         run: |
-          images=()
-          for service in $EKS_SERVICES; do
-            images+=("eks $service $(scripts/image-tag.sh "$service")")
+          for cluster in $CLUSTERS; do
+            for service in $SERVICES; do
+              sed --in-place "/name: $service$/,/newTag:/ s/newTag: .*/newTag: $GITHUB_SHA/" \
+                "kubernetes/apps/overlays/$cluster/kustomization.yaml"
+            done
           done
-          for service in $PROXMOX_SERVICES; do
-            images+=("proxmox $service $(scripts/image-tag.sh "$service")")
-          done
-
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          export service tag
-
-          for attempt in 1 2 3; do
-            git fetch origin main
-            git reset --hard origin/main
-            deployed=()
-            for image in "${images[@]}"; do
-              read -r cluster service tag <<<"$image"
-              overlay=kubernetes/apps/overlays/$cluster/kustomization.yaml
-              released=$(yq '.images[] | select(.name == strenv(service)) | .newTag' "$overlay")
-              if [[ $released == "$tag" ]]; then
-                continue
-              fi
-              if git cat-file -e "$released^{commit}" 2>/dev/null && ! git merge-base --is-ancestor "$released" "$GITHUB_SHA"; then
-                echo "A newer $service is already on $cluster."
-                continue
-              fi
-              yq --inplace '(.images[] | select(.name == strenv(service))).newTag = strenv(tag)' "$overlay"
-              deployed+=("$service")
-            done
-            if ((${#deployed[@]} == 0)); then
-              exit 0
-            fi
-            services=$(jq --raw-output --null-input '$ARGS.positional | unique | join(", ")' --args "${deployed[@]}")
-            git commit --all --message "chore(release): deploy $services"
-            if git push origin HEAD:main; then
-              exit 0
-            fi
-          done
-          exit 1
+          git commit --all --message "chore(release): deploy ${SERVICES// /, }"
+          git push

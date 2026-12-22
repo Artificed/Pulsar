@@ -2,7 +2,7 @@
 
 ## Release a service
 
-A push to `main` builds the services whose code changed since their last release and commits their new image tags to `kustomization.yaml` in `kubernetes/apps/overlays/eks` and `kubernetes/apps/overlays/proxmox`. Argo CD picks the commit up within a few minutes, and Argo Rollouts takes each new version through the canary steps in `kubernetes/apps/base/patches/rollout.yaml`. The error limit is in `kubernetes/apps/base/analysis.yaml`, and a canary that gets no requests goes back too.
+A push to `main` builds the services it changed and commits their new image tags to `kustomization.yaml` in `kubernetes/apps/overlays/eks` and `kubernetes/apps/overlays/proxmox`. Argo CD picks the commit up within a few minutes, and Argo Rollouts takes each new version through the canary steps in `kubernetes/apps/base/patches/rollout.yaml`. The error limit is in `kubernetes/apps/base/analysis.yaml`, and a canary that gets no requests goes back too.
 
 To watch a rollout, skip its remaining steps or stop it, use the Argo Rollouts plugin for kubectl:
 
@@ -22,7 +22,7 @@ git push
 
 A release stops before the push when Trivy finds a high or critical vulnerability with a fix in an image. Update the base image or the library it names and push again.
 
-When an image is gone from a registry, start the Pipeline workflow from the Actions tab. It builds every image that's missing.
+When a release failed or an image is gone from a registry, start the Pipeline workflow from the Actions tab. It builds and releases all five services.
 
 One release waits for the images of both clusters. Set `DEPLOY_PROXMOX` to `false` while the build runner on Proxmox is down, or the EKS images wait for it too.
 
