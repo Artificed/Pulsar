@@ -220,7 +220,7 @@ function numbers(metrics, tag) {
   return {
     requests,
     failures,
-    failedPercent: requests ? round((100 * failures) / requests, 2) : 0,
+    failedPercent: requests ? Number(((100 * failures) / requests).toPrecision(3)) : 0,
     p95Ms: successes ? round(times['p(95)'], 0) : null,
     p99Ms: successes ? round(times['p(99)'], 0) : null,
   };
@@ -283,7 +283,7 @@ function report(summary) {
 
 function row(name, { requests, failures, failedPercent, p95Ms, p99Ms }) {
   const ms = (value) => (value === null ? '-' : `${value} ms`);
-  return [name, String(requests), String(failures), `${failedPercent.toFixed(2)}%`, ms(p95Ms), ms(p99Ms)];
+  return [name, String(requests), String(failures), `${failedPercent}%`, ms(p95Ms), ms(p99Ms)];
 }
 
 function count(number, noun) {
