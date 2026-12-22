@@ -66,8 +66,17 @@ check_account() {
 }
 
 check_domain() {
-  if [[ $(dig +short NS "$domain") != *awsdns* ]]; then
-    echo "The NS records of $domain don't point at Route 53 yet. Add the name servers that the foundation printed at the provider of the domain. New records can take ten minutes to show up." >&2
+  local zone servers
+  zone=$(aws route53 list-hosted-zones-by-name --dns-name "$domain" --output json |
+    jq --raw-output --arg name "$domain." '.HostedZones[] | select(.Name == $name) | .Id')
+  if [[ -z $zone ]]; then
+    echo "Route 53 doesn't have a zone for $domain. The foundation creates it, see docs/eks.md." >&2
+    exit 1
+  fi
+  servers=$(aws route53 get-hosted-zone --id "$zone" --output json | jq --raw-output '.DelegationSet.NameServers[]' | sort)
+  if [[ $(dig +short NS "$domain" | sed 's/\.$//' | sort) != "$servers" ]]; then
+    echo "The provider of the domain needs exactly these NS records for $domain, and new ones can take ten minutes to show up:" >&2
+    echo "$servers" >&2
     exit 1
   fi
 }
