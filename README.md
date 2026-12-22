@@ -74,7 +74,7 @@ The [setup guide](docs/setup.md) has every command. There's also an [architectur
 The pipeline runs these too. They need Docker, Terraform, Ansible, kubectl, Helm, jq, yq, Java 25 and Node.js 24.
 
 ```bash
-(cd infrastructure/terraform/environments/production && terraform init -backend=false && terraform test)
+(cd infrastructure/terraform/environments/proxmox && terraform init -backend=false && terraform test)
 (cd infrastructure/ansible && ansible-galaxy collection install -r requirements.yaml && ansible-playbook site.yaml --syntax-check)
 kubectl kustomize kubernetes/apps/overlays/production
 scripts/render-charts.sh

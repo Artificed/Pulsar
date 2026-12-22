@@ -86,7 +86,7 @@ scp root@192.168.100.11:/etc/pve/pve-root-ca.pem .
 ## 3. Virtual machines
 
 ```bash
-cd infrastructure/terraform/environments/production
+cd infrastructure/terraform/environments/proxmox
 cp backend.example.hcl backend.hcl
 cp terraform.example.tfvars terraform.tfvars
 ```
@@ -98,8 +98,8 @@ export PROXMOX_VE_API_TOKEN='terraform@pve!terraform=<token>'
 export AWS_ACCESS_KEY_ID=<key> AWS_SECRET_ACCESS_KEY=<secret>
 
 terraform init -backend-config=backend.hcl
-terraform plan -out=production.tfplan
-terraform apply production.tfplan
+terraform plan -out=proxmox.tfplan
+terraform apply proxmox.tfplan
 ```
 
 ## 4. Servers and cluster
