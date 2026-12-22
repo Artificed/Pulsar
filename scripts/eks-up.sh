@@ -144,7 +144,7 @@ install_argocd() {
       (.helm.valueFiles[] | "--values", $repository + ltrimstr("$values"))
   ' <<<"$applications")
 
-  if [[ -n $(helm list --namespace argocd --pending --short) ]]; then
+  if [[ -n $(helm list --namespace argocd --pending --uninstalling --short) ]]; then
     helm uninstall argocd --namespace argocd --wait
   fi
   helm upgrade --install "${arguments[@]}" --create-namespace --take-ownership --wait --timeout 15m >/dev/null
