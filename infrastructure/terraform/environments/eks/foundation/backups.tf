@@ -1,5 +1,5 @@
 resource "aws_s3_bucket" "mongodb_backups" {
-  bucket        = "${var.project}-mongodb-backups-eks"
+  bucket_prefix = "${var.project}-mongodb-backups-"
   force_destroy = false
 
   tags = {
@@ -56,4 +56,10 @@ resource "aws_s3_bucket_lifecycle_configuration" "mongodb_backups" {
       days_after_initiation = 1
     }
   }
+}
+
+resource "aws_ssm_parameter" "backup_bucket" {
+  name           = "/${var.project}/backup-bucket"
+  type           = "String"
+  insecure_value = aws_s3_bucket.mongodb_backups.id
 }

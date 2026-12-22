@@ -8,6 +8,8 @@ mock_provider "aws" {
   }
 
   mock_resource "aws_ecr_repository" {}
+
+  mock_resource "aws_s3_bucket" {}
 }
 
 variables {
@@ -139,7 +141,7 @@ run "generated_secrets_fit_the_apps_that_use_them" {
   }
 }
 
-run "the_domain_is_saved_for_the_cluster" {
+run "the_cluster_finds_the_domain_and_the_backups" {
   command = plan
 
   assert {
@@ -150,6 +152,11 @@ run "the_domain_is_saved_for_the_cluster" {
   assert {
     condition     = aws_ssm_parameter.domain.name == "/pulsar/domain" && aws_ssm_parameter.domain.insecure_value == "pulsar.example.com"
     error_message = "The cluster and the scripts read the domain from this parameter."
+  }
+
+  assert {
+    condition     = aws_ssm_parameter.backup_bucket.name == "/pulsar/backup-bucket" && aws_ssm_parameter.backup_bucket.insecure_value == aws_s3_bucket.mongodb_backups.id
+    error_message = "The cluster and the start script read the name of the backup bucket from this parameter."
   }
 }
 
@@ -167,8 +174,8 @@ run "backups_stay_private" {
   command = plan
 
   assert {
-    condition     = aws_s3_bucket.mongodb_backups.bucket == "pulsar-mongodb-backups-eks"
-    error_message = "The bucket has to have the name MongoDB sends its backups to."
+    condition     = aws_s3_bucket.mongodb_backups.bucket_prefix == "pulsar-mongodb-backups-"
+    error_message = "The name of the bucket needs its own ending, because all of S3 shares the names."
   }
 
   assert {

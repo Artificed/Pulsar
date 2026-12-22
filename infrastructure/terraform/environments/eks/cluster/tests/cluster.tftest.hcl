@@ -22,6 +22,14 @@ mock_provider "aws" {
   mock_resource "aws_subnet" {}
 }
 
+override_data {
+  target          = data.aws_ssm_parameter.backup_bucket
+  override_during = plan
+  values = {
+    insecure_value = "pulsar-mongodb-backups-123"
+  }
+}
+
 variables {
   admin_cidrs = ["203.0.113.7/32"]
 }
@@ -58,6 +66,15 @@ run "refuses_an_api_open_to_everyone" {
   }
 
   expect_failures = [var.admin_cidrs]
+}
+
+run "finds_what_the_foundation_created" {
+  command = plan
+
+  assert {
+    condition     = data.aws_ssm_parameter.backup_bucket.name == "/pulsar/backup-bucket" && data.aws_s3_bucket.mongodb_backups.bucket == "pulsar-mongodb-backups-123"
+    error_message = "The bucket has to be the one in the parameter."
+  }
 }
 
 run "roles_only_work_for_their_own_service_account" {
