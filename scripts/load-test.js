@@ -8,6 +8,7 @@ if (!__ENV.BASE_URL) {
 }
 
 const baseUrl = __ENV.BASE_URL.replace(/\/+$/, '');
+const host = baseUrl.replace(/^\w+:\/\//, '').replace(/[:/].*$/, '');
 const duration = __ENV.DURATION || '1h';
 const requestsPerSecond = Number(__ENV.RATE || 20);
 const summaryFile = __ENV.SUMMARY || 'load-test.json';
@@ -80,7 +81,7 @@ export function setup() {
   const listed = call('GET', '/events');
   for (const [what, response] of Object.entries({ 'register a user': created, 'log in': login, 'list the events': listed })) {
     if (response.status !== 200 && response.status !== 201) {
-      exec.test.abort(`Couldn't ${what} at ${baseUrl}: ${describe(response)}`);
+      exec.test.abort(`Couldn't ${what}: ${describe(response)}`);
     }
   }
 
@@ -218,7 +219,7 @@ function call(method, path, { body, token, route = 'test user' } = {}) {
 }
 
 function describe({ status, body }) {
-  return `status ${status}, ${body}`.replace(/\s+/g, ' ').slice(0, 200);
+  return `status ${status}, ${body}`.replaceAll(host, 'the app').replace(/\s+/g, ' ').slice(0, 200);
 }
 
 function numbers(metrics, tag) {
