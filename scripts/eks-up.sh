@@ -147,6 +147,9 @@ install_argocd() {
   if [[ -n $(helm list --namespace argocd --pending --uninstalling --short) ]]; then
     helm uninstall argocd --namespace argocd --wait
   fi
+  if [[ $(helm version --short) != v3.* ]]; then
+    arguments+=(--server-side=true --force-conflicts)
+  fi
   helm upgrade --install "${arguments[@]}" --create-namespace --take-ownership --wait --timeout 15m >/dev/null
 }
 
