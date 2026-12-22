@@ -10,7 +10,7 @@ resource "proxmox_download_file" "ubuntu" {
 }
 
 module "virtual_machine" {
-  source   = "../../modules/virtual-machine"
+  source   = "../../modules/proxmox-virtual-machine"
   for_each = local.virtual_machines
 
   name      = each.key
