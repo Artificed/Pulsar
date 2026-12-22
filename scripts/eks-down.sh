@@ -17,6 +17,7 @@ cluster_terraform() {
 }
 
 kube() {
+  kill -0 $$ 2>/dev/null || return 1
   kubectl --request-timeout=10s "$@"
 }
 
