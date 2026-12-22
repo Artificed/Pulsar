@@ -32,6 +32,7 @@ jobs:
       infrastructure: ${{ github.event_name != 'pull_request' || steps.filter.outputs.infrastructure == 'true' }}
       java: ${{ steps.select.outputs.java }}
       proxmox: ${{ steps.select.outputs.proxmox }}
+      services: ${{ steps.select.outputs.services }}
       web: ${{ steps.select.outputs.web }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -83,11 +84,12 @@ jobs:
             fi
           done
 
-          tested=$(list "${changed[@]}" "${eks[@]}" "${proxmox[@]}")
+          tested=$(list "${changed[@]}" "${eks[@]}" "${proxmox[@]}" | jq --compact-output unique)
           {
             echo "eks=$(list "${eks[@]}")"
-            echo "java=$(jq --compact-output 'map(select(. != "web")) | unique' <<<"$tested")"
+            echo "java=$(jq --compact-output 'map(select(. != "web"))' <<<"$tested")"
             echo "proxmox=$(list "${proxmox[@]}")"
+            echo "services=$tested"
             echo "web=$(jq 'index("web") != null' <<<"$tested")"
           } >>"$GITHUB_OUTPUT"
 
@@ -130,6 +132,24 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
+
+  test-images:
+    name: Test the ${{ matrix.service }} image
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.services != '[]'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.changes.outputs.services) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build and scan the image
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: scripts/build-image.sh "$SERVICE" "$SERVICE"
 
   test-ansible:
     name: Test Ansible

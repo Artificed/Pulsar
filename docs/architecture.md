@@ -48,7 +48,7 @@ Each service is an Argo Rollouts canary. A new version gets 10%, 25% and then 50
 
 ## Supply chain
 
-Trivy scans every image before it's pushed and stops the release when it finds a high or critical vulnerability that has a fix. It also scans the Terraform code, the Dockerfiles and the service manifests on every pull request.
+Trivy scans every image before it's pushed and stops the release when it finds a high or critical vulnerability that has a fix. On pull requests it scans the Terraform code, the Dockerfiles, the service manifests and the images of the services that changed.
 
 Kyverno refuses pods in the `pulsar` namespace whose images come from anywhere but the private registry, or ECR on EKS, apart from the Istio sidecar. It also refuses images tagged `latest` and containers without CPU and memory requests and a memory limit.
 
