@@ -1,7 +1,7 @@
 podAnnotations:
-  proxy.istio.io/config: '{"gatewayTopology": {"proxyProtocol": {}}, "terminationDrainDuration": "120s"}'
+  proxy.istio.io/config: '{"gatewayTopology": {"proxyProtocol": {}}, "drainDuration": "180s", "terminationDrainDuration": "180s"}'
 
-terminationGracePeriodSeconds: 150
+terminationGracePeriodSeconds: 210
 
 topologySpreadConstraints:
   - maxSkew: 1
