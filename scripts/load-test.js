@@ -325,6 +325,6 @@ function round(value, digits) {
 }
 
 function toSeconds(text) {
-  const units = { d: 86400, h: 3600, m: 60, s: 1 };
-  return Array.from(text.matchAll(/(\d+)([dhms])/g)).reduce((total, [, amount, unit]) => total + amount * units[unit], 0);
+  const units = { d: 86400, h: 3600, m: 60, s: 1, ms: 0.001, '': 0.001 };
+  return Array.from(text.matchAll(/([\d.]+)(ms|[dhms]|$)/g)).reduce((total, [, amount, unit]) => total + amount * units[unit], 0);
 }
