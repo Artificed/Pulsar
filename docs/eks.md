@@ -1,5 +1,7 @@
 # EKS
 
+![EKS architecture](images/architecture-eks.png)
+
 This sets the platform up on AWS in Jakarta (`ap-southeast-3`) and deletes it again. The cluster costs about $0.80 an hour, so it's meant to run for a few hours at a time. What stays in between costs about $1 a month.
 
 You need:
