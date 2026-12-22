@@ -26,3 +26,6 @@ spec:
       kind: VirtualService
       jqPathExpressions:
         - .spec.http[].route[].weight
+    - kind: Service
+      jqPathExpressions:
+        - .spec.selector."rollouts-pod-template-hash"
