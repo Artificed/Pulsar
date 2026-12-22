@@ -1,5 +1,5 @@
 resource "aws_s3_bucket" "mongodb_backups" {
-  bucket        = "${var.project}-mongodb-backups-${data.aws_caller_identity.current.account_id}"
+  bucket        = "${var.project}-mongodb-backups-eks"
   force_destroy = false
 
   tags = {

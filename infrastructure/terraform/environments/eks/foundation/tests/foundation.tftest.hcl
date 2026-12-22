@@ -1,12 +1,6 @@
 mock_provider "aws" {
   override_during = plan
 
-  mock_data "aws_caller_identity" {
-    defaults = {
-      account_id = "123456789012"
-    }
-  }
-
   mock_data "aws_iam_policy_document" {
     defaults = {
       json = "{}"
@@ -173,7 +167,7 @@ run "backups_stay_private" {
   command = plan
 
   assert {
-    condition     = aws_s3_bucket.mongodb_backups.bucket == "pulsar-mongodb-backups-123456789012"
+    condition     = aws_s3_bucket.mongodb_backups.bucket == "pulsar-mongodb-backups-eks"
     error_message = "The bucket has to have the name MongoDB sends its backups to."
   }
 
