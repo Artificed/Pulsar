@@ -118,11 +118,11 @@ The [EKS guide](docs/eks.md) and the [Proxmox guide](docs/proxmox.md) have every
 The pipeline runs these too. They need Docker, Terraform, Ansible, kubectl, Helm, jq, Java 25 and Node.js 24.
 
 ```bash
-for environment in proxmox eks/foundation eks/cluster; do
+for environment in eks/foundation eks/cluster proxmox; do
   (cd "infrastructure/terraform/environments/$environment" && terraform init -backend=false && terraform test)
 done
 (cd infrastructure/ansible && ansible-galaxy collection install -r requirements.yaml && ansible-playbook site.yaml --syntax-check)
-for cluster in proxmox eks; do
+for cluster in eks proxmox; do
   kubectl kustomize "kubernetes/apps/overlays/$cluster"
   scripts/render-charts.sh "$cluster" 1.36.8
 done

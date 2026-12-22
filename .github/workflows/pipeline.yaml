@@ -183,7 +183,7 @@ jobs:
           terraform fmt -check -recursive
           export TF_PLUGIN_CACHE_DIR=$RUNNER_TEMP/terraform-providers
           mkdir "$TF_PLUGIN_CACHE_DIR"
-          for directory in proxmox eks/foundation eks/cluster; do
+          for directory in eks/foundation eks/cluster proxmox; do
             terraform -chdir="environments/$directory" init -backend=false -input=false -lockfile=readonly
             terraform -chdir="environments/$directory" validate
             terraform -chdir="environments/$directory" test
@@ -206,9 +206,9 @@ jobs:
 
       - name: Render the charts
         run: |
-          scripts/render-charts.sh proxmox 1.36.8
           scripts/render-charts.sh eks 1.36.0
           scripts/render-charts.sh eks 1.37.0
+          scripts/render-charts.sh proxmox 1.36.8
 
       - name: Check the scripts
         run: shellcheck scripts/*.sh
