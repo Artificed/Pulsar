@@ -10,6 +10,7 @@ service=$1
 image=$2
 repository=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 shift 2
+set -- --pull --no-cache-filter production "$@"
 
 if [[ $service == web ]]; then
   docker build "$@" --tag "$image" "$repository/apps/web"
