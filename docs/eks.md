@@ -77,7 +77,7 @@ scripts/eks-up.sh
 
 It stops right away when the images or the `NS` records are still missing. Otherwise it shows the Terraform plan and creates the network, the cluster and the first nodes once you type `yes`. Then it installs Argo CD, which installs everything else from `main`, and prints the address of the app once it's up.
 
-Some applications show as Degraded on the way there because they wait for others. If the script stops, run it again. It continues from there, unless AWS was still creating the cluster, because then Terraform deletes that one first and starts over. The Kubernetes API only answers the address the script was started from, so run it again when yours changes too.
+Some applications show as Degraded on the way there because they wait for others. If the script stops, run it again. It continues from there, unless AWS was still creating the cluster, because then Terraform deletes that one first and starts over. When a fix you pushed doesn't reach an application that's stuck, [end its sync](operations.md#change-the-platform). The Kubernetes API only answers the address the script was started from, so run it again when yours changes too.
 
 Every start gets a new certificate from Let's Encrypt, which gives out five a week for the same name.
 

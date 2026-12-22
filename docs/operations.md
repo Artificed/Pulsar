@@ -34,6 +34,8 @@ Chart versions are in `kubernetes/argocd/applications` and their settings in `ku
 kubectl --namespace argocd get applications
 ```
 
+An application that's still syncing can hold on to the chart version and settings it started with. When a fix you pushed doesn't reach it, open the application in Argo CD, click Syncing and press Terminate, and it starts again with the new ones. When the fix is in `kubernetes/argocd` or `kubernetes/clusters`, do that for `root` first.
+
 ## Open the dashboards
 
 Grafana is at https://grafana.pulsar.local and Argo CD at https://argocd.pulsar.local, and both only open from the employee and server networks. Kiali and Hubble need a port forward, and on EKS [all of them do](eks.md#open-the-dashboards).
