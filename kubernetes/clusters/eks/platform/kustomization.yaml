@@ -5,3 +5,4 @@ resources:
   - ../../../platform/resources
   - nodes.yaml
   - storage-class.yaml
+  - secrets.yaml

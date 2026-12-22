@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - ../../argocd
   - root.yaml
+  - applications/external-secrets.yaml
   - applications/karpenter.yaml
 
 patches:
@@ -11,6 +12,9 @@ patches:
       kind: AppProject
       name: platform
     patch: |-
+      - op: add
+        path: /spec/sourceRepos/-
+        value: https://charts.external-secrets.io
       - op: add
         path: /spec/sourceRepos/-
         value: public.ecr.aws/karpenter
@@ -21,6 +25,13 @@ patches:
       - op: replace
         path: /spec/source/path
         value: kubernetes/clusters/eks/platform
+  - target:
+      kind: Application
+      name: kiali
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/eks/values/kiali.yaml
   - target:
       kind: Application
       name: kube-prometheus-stack
