@@ -19,6 +19,9 @@ dependencyManagement {
         mavenBom org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES
         mavenBom libs.findLibrary('spring-grpc-bom').get().get().toString()
     }
+    dependencies {
+        dependency libs.findLibrary('guava').get().get().toString()
+    }
 }
 
 tasks.withType(Test).configureEach {

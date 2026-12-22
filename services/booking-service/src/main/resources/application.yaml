@@ -14,10 +14,10 @@ server:
 grpc:
   client:
     user-service:
-      address: ${USER_SERVICE_GRPC_ADDRESS:static://user-service:9090}
+      address: ${USER_SERVICE_GRPC_ADDRESS:dns:///user-service:9090}
       negotiation-type: plaintext
     event-service:
-      address: ${EVENT_SERVICE_GRPC_ADDRESS:static://event-service:9090}
+      address: ${EVENT_SERVICE_GRPC_ADDRESS:dns:///event-service:9090}
       negotiation-type: plaintext
 
 jwt:

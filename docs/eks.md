@@ -1,5 +1,7 @@
 # EKS
 
+![EKS architecture](images/architecture-eks.png)
+
 This sets the platform up on AWS in Jakarta (`ap-southeast-3`) and deletes it again. The cluster costs about $0.80 an hour, so it's meant to run for a few hours at a time. What stays in between costs about $1 a month.
 
 You need:
@@ -40,7 +42,9 @@ terraform plan -out=foundation.tfplan
 terraform apply foundation.tfplan
 ```
 
-It prints four name servers. Add them as `NS` records for `pulsar.example.com` at the provider that hosts `example.com`.
+It prints four name servers. Add them as `NS` records for `pulsar.example.com` at the provider that hosts `example.com`. For a domain you bought at Route 53 and use without a subdomain, change its name servers to these four instead, which can take two days, and delete the zone AWS made for it.
+
+AWS also sends a mail to the address for the budget alert. Open its link within 12 hours while you're logged in to the same AWS account, and check that the console shows the address as Active. Until then, no alert gets sent.
 
 Terraform generates the passwords, and the Gemini key and the mail account are set by hand. Separate several alert addresses with `;`.
 
@@ -77,7 +81,7 @@ scripts/eks-up.sh
 
 It stops right away when the images or the `NS` records are still missing. Otherwise it shows the Terraform plan and creates the network, the cluster and the first nodes once you type `yes`. Then it installs Argo CD, which installs everything else from `main`, and prints the address of the app once it's up.
 
-Some applications show as Degraded on the way there because they wait for others. If the script stops, run it again. It continues from there, unless AWS was still creating the cluster, because then Terraform deletes that one first and starts over. The Kubernetes API only answers the address the script was started from, so run it again when yours changes too.
+Some applications show as Degraded on the way there because they wait for others. If the script stops, run it again. It continues from there, unless AWS was still creating the cluster, because then Terraform deletes that one first and starts over. When a fix you pushed doesn't reach an application that's stuck, [end its sync](operations.md#change-the-platform). The Kubernetes API only answers the address the script was started from, so run it again when yours changes too.
 
 Every start gets a new certificate from Let's Encrypt, which gives out five a week for the same name.
 
@@ -151,7 +155,7 @@ For seven days, EKS can [go back to the version before](https://docs.aws.amazon.
 
 ## Delete the cluster
 
-The data in MongoDB is deleted along with the cluster. To keep it, make a backup first, wait until it says `ready`, and [restore it](operations.md#restore-mongodb) after the next start.
+The data in MongoDB is deleted along with the cluster. To keep it, make a backup first, wait until it says `ready`, and [restore it](operations.md#restore-mongodb) after the next start. Backups get deleted after 30 days.
 
 ```bash
 export KUBECONFIG=~/.kube/pulsar-eks

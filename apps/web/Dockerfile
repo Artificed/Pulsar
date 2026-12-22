@@ -22,6 +22,7 @@ RUN npm run build
 
 FROM base AS production
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
+RUN apk upgrade --no-cache && rm -rf /opt/yarn-* /usr/local/lib/node_modules /usr/local/bin/corepack /usr/local/bin/np[mx] /usr/local/bin/yarn*
 COPY --from=build --chown=1000:1000 /app/.next/standalone ./
 COPY --from=build --chown=1000:1000 /app/.next/static ./.next/static
 USER 1000:1000

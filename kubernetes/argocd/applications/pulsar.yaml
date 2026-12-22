@@ -20,9 +20,12 @@ spec:
       selfHeal: true
     syncOptions:
       - ServerSideApply=true
-      - RespectIgnoreDifferences=true
+      - ApplyOutOfSyncOnly=true
   ignoreDifferences:
     - group: networking.istio.io
       kind: VirtualService
       jqPathExpressions:
         - .spec.http[].route[].weight
+    - kind: Service
+      jqPathExpressions:
+        - .spec.selector."rollouts-pod-template-hash"

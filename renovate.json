@@ -39,6 +39,17 @@
       "depNameTemplate": "awslabs/amazon-eks-ami",
       "datasourceTemplate": "github-releases",
       "versioningTemplate": "regex:^v(?<major>\\d{8})$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^kubernetes/mongodb/.+\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?<depName>percona/percona-server-mongodb)(?::|\\s+tag: )(?<currentValue>\\S+)"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<build>\\d+)$"
     }
   ],
   "packageRules": [
@@ -98,6 +109,14 @@
       ],
       "prBodyNotes": [
         "Compare `infrastructure/terraform/environments/eks/cluster/load-balancer-controller.json` with the [IAM policy](https://github.com/kubernetes-sigs/aws-load-balancer-controller/blob/main/docs/install/iam_policy.json) of the new version."
+      ]
+    },
+    {
+      "matchPackageNames": [
+        "percona/percona-server-mongodb"
+      ],
+      "prBodyNotes": [
+        "Check that the [operator supports this version](https://docs.percona.com/percona-operator-for-mongodb/versions.html). After the merge, wait until Argo CD shows `mongodb-resources` as Unknown, then delete the old job with `kubectl --namespace mongodb delete job database-setup`."
       ]
     },
     {

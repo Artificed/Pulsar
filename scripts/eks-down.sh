@@ -17,6 +17,7 @@ cluster_terraform() {
 }
 
 kube() {
+  kill -0 $$ 2>/dev/null || return 1
   kubectl --request-timeout=10s "$@"
 }
 
@@ -162,6 +163,7 @@ delete_volumes() {
   databases | drop_finalizers
   databases | delete_objects
   workloads_with_volumes | delete_objects
+  kube delete job database-setup --namespace mongodb --ignore-not-found --wait=false >/dev/null
   kube delete persistentvolumeclaims --all --all-namespaces --wait=false >/dev/null
   kube get persistentvolumes --output json | jq --raw-output '.items[] | "\(.spec.claimRef.name) \(.metadata.name)"'
 }
@@ -249,6 +251,19 @@ ebs_volumes() {
   aws_list ec2 describe-volumes --query 'Volumes[].VolumeId' --filters "Name=tag:Project,Values=$cluster" "$@"
 }
 
+encryption_keys() {
+  local keys key errors=$scratch/encryption-keys
+  keys=$(aws_list kms list-keys --query 'Keys[].KeyId') || return 1
+  for key in $keys; do
+    if ! aws_list kms describe-key --key-id "$key" \
+      --query "[KeyMetadata][?KeyState!='PendingDeletion' && contains(Description, '$cluster cluster')].Arn" 2>"$errors" &&
+      ! grep --quiet AccessDenied "$errors"; then
+      cat "$errors" >&2
+      return 1
+    fi
+  done
+}
+
 network_interfaces() {
   aws_list ec2 describe-network-interfaces --query 'NetworkInterfaces[].NetworkInterfaceId' \
     --filters "Name=tag:cluster.k8s.amazonaws.com/name,Values=$cluster" "$@"
@@ -293,6 +308,7 @@ sweep_and_look() {
     network_interfaces &&
     security_groups &&
     aws_list ec2 describe-addresses --query 'Addresses[].AllocationId' --filters "Name=tag:Project,Values=$cluster" &&
+    encryption_keys &&
     aws_list kms list-aliases --query "Aliases[?AliasName=='alias/$cluster-cluster'].AliasName" &&
     aws_list eks list-clusters --query "clusters[?@ == '$cluster'].join(' ', ['EKS cluster', @])" &&
     aws_list ec2 describe-vpcs --query 'Vpcs[].VpcId' --filters "Name=tag:Name,Values=$cluster"
@@ -335,7 +351,7 @@ cat <<EOF
 
 This deletes the EKS cluster $cluster in AWS account $account and everything that runs in it.
 The MongoDB data, metrics, logs and traces on its volumes are lost for good.
-The MongoDB backups in S3, the images, the secrets and the DNS zone stay.
+The images, the secrets and the DNS zone stay, and so do the MongoDB backups in S3 until they're 30 days old.
 EOF
 read -r -p "Type yes to go on: " answer || true
 if [[ $answer != yes ]]; then

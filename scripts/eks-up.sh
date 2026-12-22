@@ -92,6 +92,10 @@ check_domain() {
     echo "Route 53 doesn't have a zone for $domain. The foundation creates it, see docs/eks.md." >&2
     exit 1
   fi
+  if [[ $zone == *$'\n'* ]]; then
+    echo "Route 53 has more than one zone for $domain: ${zone//$'\n'/, }. Delete the one without the tag Project=$cluster, or use a subdomain in the foundation if something else needs it." >&2
+    exit 1
+  fi
   servers=$(aws route53 get-hosted-zone --id "$zone" --output json | jq --raw-output '.DelegationSet.NameServers[]' | sort)
   if [[ $(dig +short NS "$domain" | sed 's/\.$//' | sort) != "$servers" ]]; then
     echo "The provider of the domain needs exactly these NS records for $domain, and new ones can take ten minutes to show up:" >&2
@@ -140,8 +144,11 @@ install_argocd() {
       (.helm.valueFiles[] | "--values", $repository + ltrimstr("$values"))
   ' <<<"$applications")
 
-  if [[ -n $(helm list --namespace argocd --pending --short) ]]; then
+  if [[ -n $(helm list --namespace argocd --pending --uninstalling --short) ]]; then
     helm uninstall argocd --namespace argocd --wait
+  fi
+  if [[ $(helm version --short) != v3.* ]]; then
+    arguments+=(--server-side=true --force-conflicts)
   fi
   helm upgrade --install "${arguments[@]}" --create-namespace --take-ownership --wait --timeout 15m >/dev/null
 }
@@ -164,7 +171,7 @@ start_applications() {
 }
 
 wait_for_applications() {
-  local total deadline latest state='{"items": []}' progress shown=""
+  local total deadline latest state='{"items": []}' progress shown="" error
   total=$(jq --slurp 'map(select(.kind == "Application" and .metadata.name != "root")) | length' <<<"$applications")
   deadline=$(($(date +%s) + 45 * 60))
   while true; do
@@ -177,8 +184,10 @@ wait_for_applications() {
         | "\($done) of \($total) applications are up."
           + if $waiting == "" then "" else " Waiting for \($waiting)." end
       ' <<<"$state")
-    else
+    elif error=$(aws sts get-caller-identity 2>&1 >/dev/null); then
       progress="The Kubernetes API doesn't answer right now."
+    else
+      progress="The Kubernetes API doesn't answer right now, and the AWS CLI says: ${error##*$'\n'}"
     fi
     if [[ $progress != "$shown" ]]; then
       echo "$(date +%H:%M) $progress"

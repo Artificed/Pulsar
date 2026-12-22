@@ -8,7 +8,7 @@ server:
 grpc:
   client:
     user-service:
-      address: ${USER_SERVICE_GRPC_ADDRESS:static://user-service:9090}
+      address: ${USER_SERVICE_GRPC_ADDRESS:dns:///user-service:9090}
       negotiation-type: plaintext
 
 jwt:

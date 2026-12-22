@@ -92,6 +92,10 @@ sharding:
             storage: 5Gi
   mongos:
     size: 2
+    configuration: |
+      net:
+        tls:
+          allowConnectionsWithoutCertificates: true
     podDisruptionBudget:
       maxUnavailable: 1
     resources:
