@@ -8,7 +8,7 @@ The nodes and pods are in private subnets across three zones. Karpenter runs on 
 
 A Network Load Balancer sends traffic straight to the gateway pods along with the visitor's address. A gateway pod that gets replaced keeps answering for three minutes, while the load balancer moves new connections to the others. Only the app can be reached from outside, so Grafana, Argo CD and Kiali open through a port forward.
 
-Terraform generates the passwords and stores them in Parameter Store, and External Secrets turns them into the same Kubernetes secrets that Ansible creates on Proxmox. The controllers that call AWS each have their own IAM role through Pod Identity, and the pipeline pushes images to ECR with a role it gets through OpenID Connect.
+Terraform generates the passwords and stores them in Parameter Store, and External Secrets turns them into Kubernetes secrets. The controllers that call AWS each have their own IAM role through Pod Identity, and the pipeline pushes images to ECR with a role it gets through OpenID Connect.
 
 Let's Encrypt issues the certificate of the app, and cert-manager proves the domain with a DNS record. MongoDB's certificates come from a certificate authority that every new cluster makes for itself, and trust-manager copies its public certificate to the services.
 
@@ -32,7 +32,7 @@ Each gateway pod takes up to 10 logins or registrations and 20 chat messages a m
 
 ## Delivery
 
-Argo CD installs everything on the cluster from this repository and puts back whatever gets changed by hand. A root application creates one application for each chart and each folder of manifests, in order: networking first, then storage, certificates and the mesh, then monitoring and MongoDB, and the services last. On EKS, `scripts/eks-up.sh` only creates the cluster and installs Argo CD. On Proxmox, Ansible only installs Cilium and Argo CD and creates the secrets from the vault.
+Argo CD installs everything on the cluster from this repository and puts back whatever gets changed by hand. A root application creates one application for each chart and each folder of manifests, in order. EKS starts with Karpenter, External Secrets, certificates, the load balancer controller and the mesh, while Proxmox starts with networking and then gets storage, certificates and the mesh. After that come monitoring and MongoDB, and the services last. On EKS, `scripts/eks-up.sh` only creates the cluster and installs Argo CD. On Proxmox, Ansible only installs Cilium and Argo CD and creates the secrets from the vault.
 
 `kubernetes/argocd` has the applications both clusters share. `kubernetes/clusters/eks` and `kubernetes/clusters/proxmox` add the ones only that cluster needs, along with its settings, storage, certificates and gateway.
 
@@ -98,6 +98,6 @@ Four Proxmox nodes form the `Pulsar-DC` cluster. VMs with the same role start on
 
 ### Kubernetes
 
-The cluster has three control planes and three workers on containerd. Cilium handles pod networking and replaces kube-proxy. Secrets are encrypted in etcd, and the API server keeps an audit log.
+The cluster has three control planes and three workers on containerd. Cilium handles pod networking and replaces kube-proxy. Ansible turns the passwords in the vault into the same Kubernetes secrets as on EKS. Secrets are encrypted in etcd, and the API server keeps an audit log.
 
 Longhorn has two storage classes. `longhorn` keeps three copies of a volume and is used by the monitoring stack. `longhorn-local` keeps one copy on the same node as the pod and is used by MongoDB, which already replicates its own data.

@@ -75,9 +75,9 @@ In both screenshots, the event service was stopped for 40 seconds, which is wher
 | Path | What's there |
 |---|---|
 | `infrastructure/terraform/environments/eks` | Network, cluster and IAM roles on AWS, and the image repositories, secrets and backup bucket that stay |
-| `infrastructure/mikrotik` | Router network, firewall, Wi-Fi, bandwidth and backups |
+| `infrastructure/mikrotik` | Router for Proxmox, with its network, firewall, Wi-Fi, bandwidth and backups |
 | `infrastructure/terraform/environments/proxmox` | Proxmox VMs, failover rules and nightly backups |
-| `infrastructure/ansible` | Servers, load balancers, registry, cluster and build runner |
+| `infrastructure/ansible` | Proxmox servers, load balancers, registry, cluster and build runner |
 | `kubernetes/argocd` | Argo CD and one application for each chart and folder below, with pinned chart versions |
 | `kubernetes/clusters` | Applications, settings, storage, certificates and gateway that only EKS or only Proxmox has |
 | `kubernetes/platform` | Service mesh, certificates and rate limits |
