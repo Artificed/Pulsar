@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - ../../../policies
+  - ../settings
 
 patches:
   - target:
@@ -14,6 +15,21 @@ patches:
         value:
           expression: >-
             variables.containers.all(container,
-              container.image.startsWith("123456789012.dkr.ecr.ap-southeast-3.amazonaws.com/pulsar/")
+              container.image.startsWith("ecr" + "/pulsar/")
               || container.image.startsWith("docker.io/istio/proxyv2:"))
           message: Images have to come from the pulsar repositories in ECR, apart from the Istio sidecar.
+
+replacements:
+  - source:
+      kind: ConfigMap
+      name: settings
+      fieldPath: data.registry
+    targets:
+      - select:
+          kind: ValidatingPolicy
+          name: trusted-registries
+        fieldPaths:
+          - spec.validations.0.expression
+        options:
+          delimiter: '"'
+          index: 1

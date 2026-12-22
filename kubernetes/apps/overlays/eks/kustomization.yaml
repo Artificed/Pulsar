@@ -3,22 +3,23 @@ kind: Kustomization
 
 resources:
   - ../../base
+  - ../../../clusters/eks/settings
 
 images:
   - name: auth-service
-    newName: 123456789012.dkr.ecr.ap-southeast-3.amazonaws.com/pulsar/auth-service
+    newName: ecr/pulsar/auth-service
     newTag: set-by-pipeline
   - name: booking-service
-    newName: 123456789012.dkr.ecr.ap-southeast-3.amazonaws.com/pulsar/booking-service
+    newName: ecr/pulsar/booking-service
     newTag: set-by-pipeline
   - name: event-service
-    newName: 123456789012.dkr.ecr.ap-southeast-3.amazonaws.com/pulsar/event-service
+    newName: ecr/pulsar/event-service
     newTag: set-by-pipeline
   - name: user-service
-    newName: 123456789012.dkr.ecr.ap-southeast-3.amazonaws.com/pulsar/user-service
+    newName: ecr/pulsar/user-service
     newTag: set-by-pipeline
   - name: web
-    newName: 123456789012.dkr.ecr.ap-southeast-3.amazonaws.com/pulsar/web
+    newName: ecr/pulsar/web
     newTag: set-by-pipeline
 
 patches:
@@ -28,7 +29,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/hosts/0
-        value: app.pulsar.example.com
+        value: "*"
   - target:
       kind: Deployment
     patch: |-
@@ -45,3 +46,17 @@ patches:
               app.kubernetes.io/part-of: pulsar
           matchLabelKeys:
             - app
+
+replacements:
+  - source:
+      kind: ConfigMap
+      name: settings
+      fieldPath: data.registry
+    targets:
+      - select:
+          kind: Deployment
+        fieldPaths:
+          - spec.template.spec.containers.[name=app].image
+        options:
+          delimiter: /
+          index: 0
