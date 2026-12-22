@@ -4,7 +4,6 @@ kind: Kustomization
 namespace: observability
 
 resources:
-  - route.yaml
   - istio-metrics.yaml
 
 generatorOptions:

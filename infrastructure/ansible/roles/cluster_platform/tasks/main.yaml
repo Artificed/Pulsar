@@ -1,11 +1,6 @@
 - name: Install Helm
   ansible.builtin.import_tasks: helm.yaml
 
-- name: Read the applications Argo CD needs before it can start
-  ansible.builtin.set_fact:
-    cluster_platform_applications: "{{ cluster_platform_applications | default([]) + [lookup('ansible.builtin.file', cluster_platform_repository ~ '/kubernetes/argocd/applications/' ~ item ~ '.yaml') | from_yaml] }}"
-  loop: "{{ cluster_platform_bootstrap }}"
-
 - name: Copy the manifests
   ansible.builtin.copy:
     src: "{{ cluster_platform_repository }}/{{ item }}"
@@ -17,6 +12,19 @@
   loop:
     - database
     - kubernetes
+
+- name: Render the applications
+  ansible.builtin.command: kubectl kustomize {{ cluster_platform_directory }}/kubernetes/clusters/proxmox
+  changed_when: false
+  register: cluster_platform_rendered
+
+- name: Read the applications
+  ansible.builtin.set_fact:
+    cluster_platform_applications: "{{ dict(applications | map(attribute='metadata.name') | zip(applications)) }}"
+    cluster_platform_projects: "{{ manifests | selectattr('kind', 'equalto', 'AppProject') | list }}"
+  vars:
+    applications: "{{ manifests | selectattr('kind', 'equalto', 'Application') | list }}"
+    manifests: "{{ cluster_platform_rendered.stdout | from_yaml_all | list }}"
 
 - name: Read the certificate authority
   ansible.builtin.slurp:
@@ -38,9 +46,7 @@
 
     - name: Install the network and Argo CD
       ansible.builtin.include_tasks: release.yaml
-      loop: "{{ cluster_platform_applications }}"
-      loop_control:
-        label: "{{ item.metadata.name }} {{ item.spec.sources[0].targetRevision }}"
+      loop: "{{ cluster_platform_bootstrap }}"
 
     - name: Create the secrets
       ansible.builtin.command:
@@ -51,10 +57,9 @@
       register: cluster_platform_secrets
 
     - name: Hand the cluster to Argo CD
-      ansible.builtin.command: >-
-        kubectl apply
-        --filename {{ cluster_platform_directory }}/kubernetes/argocd/projects.yaml
-        --filename {{ cluster_platform_directory }}/kubernetes/argocd/root.yaml
+      ansible.builtin.command:
+        cmd: kubectl apply --filename -
+        stdin: "{{ (cluster_platform_projects + [cluster_platform_applications.root]) | map('to_json') | join('\n---\n') }}"
       changed_when: cluster_platform_root.stdout is search('created|configured')
       register: cluster_platform_root
 

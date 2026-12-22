@@ -3,10 +3,6 @@ kind: Kustomization
 
 resources:
   - namespaces.yaml
-  - address-pool.yaml
-  - storage-class.yaml
-  - certificates.yaml
-  - gateway.yaml
+  - certificate-authority.yaml
   - rate-limits.yaml
   - mesh.yaml
-  - argocd.yaml

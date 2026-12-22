@@ -1,0 +1,41 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../../platform/resources
+  - ../settings
+  - nodes.yaml
+  - storage-class.yaml
+  - secrets.yaml
+  - certificates.yaml
+  - gateway.yaml
+  - mongodb.yaml
+
+patches:
+  - target:
+      kind: Namespace
+      name: istio-ingress
+    patch: |-
+      - op: add
+        path: /metadata/labels/elbv2.k8s.aws~1pod-readiness-gate-inject
+        value: enabled
+
+replacements:
+  - source:
+      kind: ConfigMap
+      name: settings
+      fieldPath: data.host
+    targets:
+      - select:
+          kind: Certificate
+          name: pulsar-gateway
+        fieldPaths:
+          - spec.dnsNames.0
+      - select:
+          kind: Gateway
+          name: pulsar
+        fieldPaths:
+          - spec.servers.*.hosts.0
+        options:
+          delimiter: /
+          index: 1

@@ -13,7 +13,8 @@
   "prConcurrentLimit": 5,
   "argocd": {
     "managerFilePatterns": [
-      "/^kubernetes/argocd/applications/.+\\.yaml$/"
+      "/^kubernetes/argocd/applications/.+\\.yaml$/",
+      "/^kubernetes/clusters/[^/]+/applications/.+\\.yaml$/"
     ]
   },
   "customManagers": [
@@ -26,6 +27,18 @@
         "(?<depName>ghcr\\.io/aquasecurity/trivy):(?<currentValue>[0-9.]+)@(?<currentDigest>sha256:[a-f0-9]+)"
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^kubernetes/clusters/eks/.+\\.yaml$/"
+      ],
+      "matchStrings": [
+        "alias: al2023@(?<currentValue>v\\d{8})"
+      ],
+      "depNameTemplate": "awslabs/amazon-eks-ami",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "regex:^v(?<major>\\d{8})$"
     }
   ],
   "packageRules": [
@@ -60,6 +73,38 @@
         "psmdb-db"
       ],
       "groupName": "mongodb operator"
+    },
+    {
+      "matchManagers": [
+        "argocd"
+      ],
+      "matchPackageNames": [
+        "public.ecr.aws/karpenter/karpenter"
+      ],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "aws/karpenter-provider-aws",
+      "extractVersion": "^v(?<version>.+)$",
+      "versioning": "semver",
+      "prBodyNotes": [
+        "Compare the permissions in `infrastructure/terraform/environments/eks/cluster/karpenter.tf` with the [CloudFormation template](https://karpenter.sh/docs/reference/cloudformation/) of the new version."
+      ]
+    },
+    {
+      "matchManagers": [
+        "argocd"
+      ],
+      "matchPackageNames": [
+        "aws-load-balancer-controller"
+      ],
+      "prBodyNotes": [
+        "Compare `infrastructure/terraform/environments/eks/cluster/load-balancer-controller.json` with the [IAM policy](https://github.com/kubernetes-sigs/aws-load-balancer-controller/blob/main/docs/install/iam_policy.json) of the new version."
+      ]
+    },
+    {
+      "matchPackageNames": [
+        "ghcr.io/aquasecurity/trivy"
+      ],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
     }
   ]
 }

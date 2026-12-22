@@ -1,0 +1,31 @@
+prometheus:
+  prometheusSpec:
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: gp3
+
+grafana:
+  persistence:
+    storageClassName: gp3
+  grafana.ini:
+    server:
+      root_url: http://localhost:3000
+
+prometheusOperator:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 96Mi
+
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+
+prometheus-node-exporter:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi

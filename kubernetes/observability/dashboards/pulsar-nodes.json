@@ -285,7 +285,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (instance) (rate(node_network_receive_bytes_total{device!~\"lo|lxc.*|cilium.*\"}[5m]))",
+          "expr": "sum by (instance) (rate(node_network_receive_bytes_total{device!~\"lo|lxc.*|cilium.*|eni.*\"}[5m]))",
           "legendFormat": "{{instance}}"
         }
       ],

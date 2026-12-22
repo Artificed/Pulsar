@@ -1,0 +1,125 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../argocd
+  - root.yaml
+  - applications/aws-load-balancer-controller.yaml
+  - applications/external-dns.yaml
+  - applications/external-secrets.yaml
+  - applications/karpenter.yaml
+  - applications/trust-manager.yaml
+
+patches:
+  - target:
+      kind: Application
+    patch: |-
+      - op: add
+        path: /spec/syncPolicy/retry
+        value:
+          limit: -1
+          refresh: true
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 1m
+  - target:
+      kind: AppProject
+      name: platform
+    patch: |-
+      - op: add
+        path: /spec/sourceRepos/-
+        value: https://aws.github.io/eks-charts
+      - op: add
+        path: /spec/sourceRepos/-
+        value: https://charts.external-secrets.io
+      - op: add
+        path: /spec/sourceRepos/-
+        value: https://kubernetes-sigs.github.io/external-dns/
+      - op: add
+        path: /spec/sourceRepos/-
+        value: public.ecr.aws/karpenter
+  - target:
+      kind: Application
+      name: platform-resources
+    patch: |-
+      - op: replace
+        path: /spec/source/path
+        value: kubernetes/clusters/eks/platform
+  - target:
+      kind: Application
+      name: policies
+    patch: |-
+      - op: replace
+        path: /spec/source/path
+        value: kubernetes/clusters/eks/policies
+  - target:
+      kind: Application
+      name: pulsar
+    patch: |-
+      - op: replace
+        path: /spec/source/path
+        value: kubernetes/apps/overlays/eks
+  - target:
+      kind: Application
+      name: argo-rollouts
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/eks/values/argo-rollouts.yaml
+  - target:
+      kind: Application
+      name: argocd
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/eks/values/argocd.yaml
+  - target:
+      kind: Application
+      name: cert-manager
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/eks/values/cert-manager.yaml
+  - target:
+      kind: Application
+      name: istio-ingressgateway
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/eks/values/istio-ingressgateway.yaml
+  - target:
+      kind: Application
+      name: kiali
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/eks/values/kiali.yaml
+  - target:
+      kind: Application
+      name: kube-prometheus-stack
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/eks/values/kube-prometheus-stack.yaml
+  - target:
+      kind: Application
+      name: loki
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/eks/values/loki.yaml
+  - target:
+      kind: Application
+      name: mongodb
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/eks/values/mongodb.yaml
+  - target:
+      kind: Application
+      name: tempo
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/eks/values/tempo.yaml

@@ -48,9 +48,9 @@ Each service is an Argo Rollouts canary. A new version gets 10%, 25% and then 50
 
 ## Supply chain
 
-Trivy scans every image before it's pushed and stops the release when it finds a high or critical vulnerability that has a fix. It also scans the Terraform code, the Dockerfiles and the service manifests on every pull request.
+Trivy scans every image before it's pushed and stops the release when it finds a high or critical vulnerability that has a fix. On pull requests it scans the Terraform code, the Dockerfiles, the service manifests and the images of the services that changed.
 
-Kyverno refuses pods in the `pulsar` namespace whose images come from anywhere but the private registry, apart from the Istio sidecar. It also refuses images tagged `latest` and containers without CPU and memory requests and a memory limit.
+Kyverno refuses pods in the `pulsar` namespace whose images come from anywhere but the private registry, or ECR on EKS, apart from the Istio sidecar. It also refuses images tagged `latest` and containers without CPU and memory requests and a memory limit.
 
 Renovate opens pull requests on Monday mornings for new chart, image, action and library versions that are at least a week old.
 
@@ -75,6 +75,20 @@ The services and the browser send logs, metrics and traces to the collector gate
 | Application logs | Live ERROR and WARN lines |
 
 Grafana emails the team when a node's CPU or memory stays above 90% for five minutes, or when a service logs more than ten errors in a minute. Kiali shows the mesh and Hubble shows network flows.
+
+## EKS
+
+`kubernetes/argocd` has the applications both clusters share. `kubernetes/clusters/proxmox` and `kubernetes/clusters/eks` add the ones only that cluster needs, along with its settings, storage, certificates and gateway.
+
+The AWS account number, the domain and the name of the backup bucket aren't in Git. `scripts/eks-up.sh` reads them from AWS and adds them to the root application as patches, which replace the examples in `kubernetes/clusters/eks`.
+
+The nodes and pods are in private subnets across three zones. Karpenter runs on a small managed node group, adds Graviton instances for whatever doesn't fit there and removes the ones it can empty. It replaces one node at a time, and the members of a MongoDB replica set run in different zones.
+
+A Network Load Balancer sends traffic straight to the gateway pods along with the visitor's address. A gateway pod that gets replaced keeps answering for three minutes, while the load balancer moves new connections to the others. Only the app can be reached from outside, so Grafana, Argo CD and Kiali open through a port forward.
+
+Terraform generates the passwords and stores them in Parameter Store, and External Secrets turns them into the same Kubernetes secrets that Ansible creates on Proxmox. The controllers that call AWS each have their own IAM role through Pod Identity, and the pipeline pushes images to ECR with a role it gets through OpenID Connect.
+
+Let's Encrypt issues the certificate of the app, and cert-manager proves the domain with a DNS record. MongoDB's certificates come from a certificate authority that every new cluster makes for itself, and trust-manager copies its public certificate to the services.
 
 ## Logins
 

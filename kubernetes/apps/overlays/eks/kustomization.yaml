@@ -1,0 +1,62 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+  - ../../../clusters/eks/settings
+
+images:
+  - name: auth-service
+    newName: ecr/pulsar/auth-service
+    newTag: set-by-pipeline
+  - name: booking-service
+    newName: ecr/pulsar/booking-service
+    newTag: set-by-pipeline
+  - name: event-service
+    newName: ecr/pulsar/event-service
+    newTag: set-by-pipeline
+  - name: user-service
+    newName: ecr/pulsar/user-service
+    newTag: set-by-pipeline
+  - name: web
+    newName: ecr/pulsar/web
+    newTag: set-by-pipeline
+
+patches:
+  - target:
+      kind: VirtualService
+      name: auth-service|booking-service|browser-telemetry|event-service|web
+    patch: |-
+      - op: replace
+        path: /spec/hosts/0
+        value: "*"
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: remove
+        path: /spec/template/spec/imagePullSecrets
+      - op: add
+        path: /spec/template/spec/topologySpreadConstraints/-
+        value:
+          maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/part-of: pulsar
+          matchLabelKeys:
+            - app
+
+replacements:
+  - source:
+      kind: ConfigMap
+      name: settings
+      fieldPath: data.registry
+    targets:
+      - select:
+          kind: Deployment
+        fieldPaths:
+          - spec.template.spec.containers.[name=app].image
+        options:
+          delimiter: /
+          index: 0

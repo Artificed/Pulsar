@@ -1,6 +1,6 @@
 # Setup
 
-This goes from empty machines to a running app. Addresses are in the [IP plan](ip-plan.md).
+This goes from empty machines to a running app on Proxmox. Addresses are in the [IP plan](ip-plan.md), and AWS has [its own guide](eks.md).
 
 You need:
 
@@ -86,7 +86,7 @@ scp root@192.168.100.11:/etc/pve/pve-root-ca.pem .
 ## 3. Virtual machines
 
 ```bash
-cd infrastructure/terraform/environments/production
+cd infrastructure/terraform/environments/proxmox
 cp backend.example.hcl backend.hcl
 cp terraform.example.tfvars terraform.tfvars
 ```
@@ -98,8 +98,8 @@ export PROXMOX_VE_API_TOKEN='terraform@pve!terraform=<token>'
 export AWS_ACCESS_KEY_ID=<key> AWS_SECRET_ACCESS_KEY=<secret>
 
 terraform init -backend-config=backend.hcl
-terraform plan -out=production.tfplan
-terraform apply production.tfplan
+terraform plan -out=proxmox.tfplan
+terraform apply proxmox.tfplan
 ```
 
 ## 4. Servers and cluster
@@ -112,7 +112,7 @@ ansible-galaxy collection install -r requirements.yaml
 cp vault.example.yaml inventory/production/group_vars/all/vault.yaml
 ```
 
-Set `github_repository` in `inventory/production/group_vars/all/main.yaml` to your repository, replace `https://github.com/Artificed/Pulsar.git` with its address in `kubernetes/argocd`, and put the name and region of the backup bucket in `kubernetes/mongodb/cluster.yaml`. Fill in `vault.yaml`, then encrypt it.
+Set `github_repository` in `inventory/production/group_vars/all/main.yaml` to your repository, replace `https://github.com/Artificed/Pulsar.git` with its address in `kubernetes/argocd` and `kubernetes/clusters`, and put the name and region of the backup bucket in `kubernetes/clusters/proxmox/values/mongodb.yaml`. Fill in `vault.yaml`, then encrypt it.
 
 | Value | How to get it |
 |---|---|
@@ -142,7 +142,7 @@ The playbook can be run again at any time. To run one part of it, add one of the
 
 ## 5. Deployment
 
-In the GitHub repository settings, under Secrets and variables, Actions, add a variable called `DEPLOY_ENABLED` set to `true`. Then run the Pipeline workflow from the Actions tab. It builds every image and commits their tags, and Argo CD starts the services. After that, every push to `main` releases the services it changed.
+In the GitHub repository settings, under Secrets and variables, Actions, add a variable called `DEPLOY_PROXMOX` set to `true`. Then run the Pipeline workflow from the Actions tab. It builds every image and commits their tags, and Argo CD starts the services. After that, every push to `main` releases the services it changed.
 
 To get version updates, install the Renovate app from the GitHub Marketplace on the repository. Its settings are in `renovate.json`.
 

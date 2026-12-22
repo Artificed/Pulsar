@@ -1,0 +1,103 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../argocd
+  - root.yaml
+  - applications/cilium.yaml
+  - applications/kubelet-csr-approver.yaml
+  - applications/longhorn.yaml
+  - applications/metallb.yaml
+
+patches:
+  - target:
+      kind: Application
+    patch: |-
+      - op: add
+        path: /spec/syncPolicy/retry
+        value:
+          limit: -1
+          refresh: true
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 1m
+  - target:
+      kind: AppProject
+      name: platform
+    patch: |-
+      - op: add
+        path: /spec/sourceRepos/-
+        value: https://charts.longhorn.io
+      - op: add
+        path: /spec/sourceRepos/-
+        value: https://helm.cilium.io
+      - op: add
+        path: /spec/sourceRepos/-
+        value: https://metallb.github.io/metallb
+      - op: add
+        path: /spec/sourceRepos/-
+        value: https://postfinance.github.io/kubelet-csr-approver
+  - target:
+      kind: Application
+      name: platform-resources
+    patch: |-
+      - op: replace
+        path: /spec/source/path
+        value: kubernetes/clusters/proxmox/platform
+  - target:
+      kind: Application
+      name: pulsar
+    patch: |-
+      - op: replace
+        path: /spec/source/path
+        value: kubernetes/apps/overlays/proxmox
+  - target:
+      kind: Application
+      name: argocd
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/proxmox/values/argocd.yaml
+  - target:
+      kind: Application
+      name: istio-ingressgateway
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/proxmox/values/istio-ingressgateway.yaml
+  - target:
+      kind: Application
+      name: kiali
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/proxmox/values/kiali.yaml
+  - target:
+      kind: Application
+      name: kube-prometheus-stack
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/proxmox/values/kube-prometheus-stack.yaml
+  - target:
+      kind: Application
+      name: loki
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/proxmox/values/loki.yaml
+  - target:
+      kind: Application
+      name: mongodb
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/proxmox/values/mongodb.yaml
+  - target:
+      kind: Application
+      name: tempo
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/proxmox/values/tempo.yaml

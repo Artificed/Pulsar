@@ -1,0 +1,33 @@
+configs:
+  cm:
+    url: http://localhost:8080
+
+controller:
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+
+repoServer:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+
+server:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 96Mi
+
+applicationSet:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+
+redis:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
