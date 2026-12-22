@@ -76,7 +76,7 @@ The pipeline runs these too. They need Docker, Terraform, Ansible, kubectl, Helm
 ```bash
 (cd infrastructure/terraform/environments/proxmox && terraform init -backend=false && terraform test)
 (cd infrastructure/ansible && ansible-galaxy collection install -r requirements.yaml && ansible-playbook site.yaml --syntax-check)
-kubectl kustomize kubernetes/apps/overlays/production
+kubectl kustomize kubernetes/apps/overlays/proxmox
 scripts/render-charts.sh
 (cd services && ./gradlew check)
 (cd apps/web && npm ci && npm run typecheck)

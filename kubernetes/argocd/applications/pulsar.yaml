@@ -10,7 +10,7 @@ spec:
   source:
     repoURL: https://github.com/Artificed/Pulsar.git
     targetRevision: main
-    path: kubernetes/apps/overlays/production
+    path: kubernetes/apps/overlays/proxmox
   destination:
     server: https://kubernetes.default.svc
     namespace: pulsar

@@ -2,7 +2,7 @@
 
 ## Release a service
 
-A push to `main` builds the services whose code changed since their last release and commits their new image tags to `kubernetes/apps/overlays/production/kustomization.yaml`. Argo CD picks the commit up within a few minutes, and Argo Rollouts takes each new version through the canary steps in `kubernetes/apps/base/patches/rollout.yaml`. The error limit is in `kubernetes/apps/base/analysis.yaml`, and a canary that gets no requests goes back too.
+A push to `main` builds the services whose code changed since their last release and commits their new image tags to `kubernetes/apps/overlays/proxmox/kustomization.yaml`. Argo CD picks the commit up within a few minutes, and Argo Rollouts takes each new version through the canary steps in `kubernetes/apps/base/patches/rollout.yaml`. The error limit is in `kubernetes/apps/base/analysis.yaml`, and a canary that gets no requests goes back too.
 
 To watch a rollout, skip its remaining steps or stop it, use the Argo Rollouts plugin for kubectl:
 
