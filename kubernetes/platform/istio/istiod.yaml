@@ -1,6 +1,8 @@
 pilot:
   autoscaleMin: 2
   autoscaleMax: 3
+  extraContainerArgs:
+    - --shutdownDuration=1s
   resources:
     requests:
       cpu: 100m
