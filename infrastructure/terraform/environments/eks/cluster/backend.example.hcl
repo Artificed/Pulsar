@@ -1,4 +1,4 @@
-bucket       = "pulsar-terraform-state"
+bucket       = "example-terraform-state"
 key          = "eks/cluster/terraform.tfstate"
 region       = "ap-southeast-3"
 encrypt      = true
