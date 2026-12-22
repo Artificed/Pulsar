@@ -64,6 +64,13 @@ patches:
         value: $values/kubernetes/clusters/eks/values/loki.yaml
   - target:
       kind: Application
+      name: mongodb
+    patch: |-
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/kubernetes/clusters/eks/values/mongodb.yaml
+  - target:
+      kind: Application
       name: tempo
     patch: |-
       - op: add

@@ -8,6 +8,7 @@ resources:
   - secrets.yaml
   - certificates.yaml
   - gateway.yaml
+  - mongodb.yaml
 
 patches:
   - target:

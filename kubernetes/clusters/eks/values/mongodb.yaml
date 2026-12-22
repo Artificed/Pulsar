@@ -1,0 +1,22 @@
+replsets:
+  shard1: &member
+    serviceAccountName: mongodb
+    affinity:
+      antiAffinityTopologyKey: topology.kubernetes.io/zone
+    volumeSpec:
+      pvc:
+        storageClassName: gp3-xfs
+  shard2: *member
+
+sharding:
+  configrs: *member
+  mongos:
+    affinity:
+      antiAffinityTopologyKey: topology.kubernetes.io/zone
+
+backup:
+  storages:
+    s3:
+      s3:
+        bucket: pulsar-mongodb-backups-123456789012
+        region: ap-southeast-3
