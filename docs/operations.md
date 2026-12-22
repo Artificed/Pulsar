@@ -125,7 +125,7 @@ Then run the Kubernetes part of the playbook and copy the new access file to you
 
 ```bash
 ansible-playbook site.yaml --ask-vault-pass --tags kubernetes
-scp pulsar@192.168.100.31:.kube/config ~/.kube/pulsar
+scp pulsar@192.168.100.31:.kube/config ~/.kube/pulsar-proxmox
 ```
 
 ## Add a worker

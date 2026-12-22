@@ -153,9 +153,9 @@ The pipeline pushes that commit to `main` as `github-actions[bot]`, so a branch 
 Copy the cluster access file and the certificate authority from `cp1`.
 
 ```bash
-scp pulsar@192.168.100.31:.kube/config ~/.kube/pulsar
+scp pulsar@192.168.100.31:.kube/config ~/.kube/pulsar-proxmox
 scp pulsar@192.168.100.31:/usr/local/share/ca-certificates/pulsar-ca.crt .
-export KUBECONFIG=~/.kube/pulsar
+export KUBECONFIG=~/.kube/pulsar-proxmox
 
 kubectl get nodes
 kubectl --namespace argocd get applications
