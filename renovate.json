@@ -84,7 +84,21 @@
       "overrideDatasource": "github-releases",
       "overridePackageName": "aws/karpenter-provider-aws",
       "extractVersion": "^v(?<version>.+)$",
-      "versioning": "semver"
+      "versioning": "semver",
+      "prBodyNotes": [
+        "Compare the permissions in `infrastructure/terraform/environments/eks/cluster/karpenter.tf` with the [CloudFormation template](https://karpenter.sh/docs/reference/cloudformation/) of the new version."
+      ]
+    },
+    {
+      "matchManagers": [
+        "argocd"
+      ],
+      "matchPackageNames": [
+        "aws-load-balancer-controller"
+      ],
+      "prBodyNotes": [
+        "Compare `infrastructure/terraform/environments/eks/cluster/load-balancer-controller.json` with the [IAM policy](https://github.com/kubernetes-sigs/aws-load-balancer-controller/blob/main/docs/install/iam_policy.json) of the new version."
+      ]
     },
     {
       "matchPackageNames": [
