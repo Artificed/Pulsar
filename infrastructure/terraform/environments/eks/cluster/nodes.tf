@@ -97,6 +97,7 @@ resource "aws_eks_node_group" "system" {
 
   update_config {
     max_unavailable = 1
+    update_strategy = "MINIMAL"
   }
 
   tags = {

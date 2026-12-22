@@ -5,7 +5,7 @@ This sets the platform up on AWS in Jakarta (`ap-southeast-3`) and deletes it ag
 You need:
 
 - An AWS account on the paid plan with the Jakarta region turned on, and the AWS CLI logged in to it
-- A quota of 40 vCPUs for running On-Demand Standard instances, which starts at 5 in a new account and can be raised in Service Quotas
+- A quota of 32 vCPUs for running On-Demand Standard instances, which starts at 5 in a new account and can be raised in Service Quotas
 - A domain whose DNS records you can change
 - An S3 bucket with versioning turned on for the Terraform state
 - Terraform, kubectl, Helm and jq, and k6 for the load test

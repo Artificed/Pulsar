@@ -256,6 +256,11 @@ run "an_upgrade_takes_the_nodes_and_addons_along" {
   }
 
   assert {
+    condition     = aws_eks_node_group.system.update_config[0].update_strategy == "MINIMAL"
+    error_message = "An upgrade has to replace the nodes without adding more of them first."
+  }
+
+  assert {
     condition     = alltrue([for addon in data.aws_eks_addon_version.this : addon.kubernetes_version == "1.37"])
     error_message = "The add-ons have to follow the version of the cluster."
   }
