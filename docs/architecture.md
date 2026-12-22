@@ -36,7 +36,7 @@ Istio encrypts all traffic between the services with mutual TLS. Calls that aren
 
 The only outside address the services can call is the Gemini API, and only from web.
 
-Each gateway pod takes up to 10 logins or registrations, 20 chat messages and 120 batches of browser telemetry a minute from one address. Anything above that gets a 429.
+Each gateway pod takes up to 10 logins or registrations and 20 chat messages a minute from one address, along with 120 batches of traces and 120 of logs from the browser. Anything above that gets a 429.
 
 ## Delivery
 
