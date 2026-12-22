@@ -4,7 +4,7 @@ metadata:
   name: browser-telemetry
 spec:
   hosts:
-    - app.pulsar.local
+    - "*"
   gateways:
     - istio-ingress/pulsar
   http:

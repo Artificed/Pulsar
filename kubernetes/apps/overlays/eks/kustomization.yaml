@@ -24,17 +24,8 @@ images:
 
 patches:
   - target:
-      kind: VirtualService
-      name: auth-service|booking-service|browser-telemetry|event-service|web
-    patch: |-
-      - op: replace
-        path: /spec/hosts/0
-        value: "*"
-  - target:
       kind: Deployment
     patch: |-
-      - op: remove
-        path: /spec/template/spec/imagePullSecrets
       - op: add
         path: /spec/template/spec/topologySpreadConstraints/-
         value:

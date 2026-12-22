@@ -41,8 +41,6 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
-      imagePullSecrets:
-        - name: registry
       volumes:
         - name: tmp
           emptyDir:
