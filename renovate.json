@@ -85,6 +85,12 @@
       "overridePackageName": "aws/karpenter-provider-aws",
       "extractVersion": "^v(?<version>.+)$",
       "versioning": "semver"
+    },
+    {
+      "matchPackageNames": [
+        "ghcr.io/aquasecurity/trivy"
+      ],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
     }
   ]
 }
