@@ -1,26 +1,26 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: cilium
+  name: metallb
   namespace: argocd
   annotations:
-    argocd.argoproj.io/sync-wave: "0"
+    argocd.argoproj.io/sync-wave: "1"
 spec:
   project: platform
   sources:
-    - repoURL: https://helm.cilium.io
-      chart: cilium
-      targetRevision: 1.20.5
+    - repoURL: https://metallb.github.io/metallb
+      chart: metallb
+      targetRevision: 0.16.2
       helm:
-        releaseName: cilium
+        releaseName: metallb
         valueFiles:
-          - $values/kubernetes/platform/cilium/values.yaml
+          - $values/kubernetes/clusters/proxmox/values/metallb.yaml
     - repoURL: https://github.com/Artificed/Pulsar.git
       targetRevision: main
       ref: values
   destination:
     server: https://kubernetes.default.svc
-    namespace: kube-system
+    namespace: metallb-system
   syncPolicy:
     automated:
       prune: true

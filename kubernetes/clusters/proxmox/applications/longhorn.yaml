@@ -1,26 +1,26 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: kubelet-csr-approver
+  name: longhorn
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "1"
 spec:
   project: platform
   sources:
-    - repoURL: https://postfinance.github.io/kubelet-csr-approver
-      chart: kubelet-csr-approver
-      targetRevision: 1.2.16
+    - repoURL: https://charts.longhorn.io
+      chart: longhorn
+      targetRevision: 1.13.1
       helm:
-        releaseName: kubelet-csr-approver
+        releaseName: longhorn
         valueFiles:
-          - $values/kubernetes/platform/kubelet-csr-approver/values.yaml
+          - $values/kubernetes/clusters/proxmox/values/longhorn.yaml
     - repoURL: https://github.com/Artificed/Pulsar.git
       targetRevision: main
       ref: values
   destination:
     server: https://kubernetes.default.svc
-    namespace: kube-system
+    namespace: longhorn-system
   syncPolicy:
     automated:
       prune: true

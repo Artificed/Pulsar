@@ -1,26 +1,26 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: metallb
+  name: kubelet-csr-approver
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "1"
 spec:
   project: platform
   sources:
-    - repoURL: https://metallb.github.io/metallb
-      chart: metallb
-      targetRevision: 0.16.2
+    - repoURL: https://postfinance.github.io/kubelet-csr-approver
+      chart: kubelet-csr-approver
+      targetRevision: 1.2.16
       helm:
-        releaseName: metallb
+        releaseName: kubelet-csr-approver
         valueFiles:
-          - $values/kubernetes/platform/metallb/values.yaml
+          - $values/kubernetes/clusters/proxmox/values/kubelet-csr-approver.yaml
     - repoURL: https://github.com/Artificed/Pulsar.git
       targetRevision: main
       ref: values
   destination:
     server: https://kubernetes.default.svc
-    namespace: metallb-system
+    namespace: kube-system
   syncPolicy:
     automated:
       prune: true

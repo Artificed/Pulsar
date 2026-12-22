@@ -3,14 +3,9 @@ kind: Kustomization
 
 resources:
   - projects.yaml
-  - root.yaml
   - applications/prometheus-operator-crds.yaml
-  - applications/cilium.yaml
   - applications/argocd.yaml
-  - applications/kubelet-csr-approver.yaml
   - applications/metrics-server.yaml
-  - applications/metallb.yaml
-  - applications/longhorn.yaml
   - applications/cert-manager.yaml
   - applications/istio-base.yaml
   - applications/istiod.yaml

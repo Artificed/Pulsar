@@ -1,0 +1,28 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../argocd
+  - root.yaml
+  - applications/cilium.yaml
+  - applications/kubelet-csr-approver.yaml
+  - applications/longhorn.yaml
+  - applications/metallb.yaml
+
+patches:
+  - target:
+      kind: AppProject
+      name: platform
+    patch: |-
+      - op: add
+        path: /spec/sourceRepos/-
+        value: https://charts.longhorn.io
+      - op: add
+        path: /spec/sourceRepos/-
+        value: https://helm.cilium.io
+      - op: add
+        path: /spec/sourceRepos/-
+        value: https://metallb.github.io/metallb
+      - op: add
+        path: /spec/sourceRepos/-
+        value: https://postfinance.github.io/kubelet-csr-approver

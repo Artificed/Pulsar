@@ -1,26 +1,26 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: longhorn
+  name: cilium
   namespace: argocd
   annotations:
-    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   project: platform
   sources:
-    - repoURL: https://charts.longhorn.io
-      chart: longhorn
-      targetRevision: 1.13.1
+    - repoURL: https://helm.cilium.io
+      chart: cilium
+      targetRevision: 1.20.5
       helm:
-        releaseName: longhorn
+        releaseName: cilium
         valueFiles:
-          - $values/kubernetes/platform/longhorn/values.yaml
+          - $values/kubernetes/clusters/proxmox/values/cilium.yaml
     - repoURL: https://github.com/Artificed/Pulsar.git
       targetRevision: main
       ref: values
   destination:
     server: https://kubernetes.default.svc
-    namespace: longhorn-system
+    namespace: kube-system
   syncPolicy:
     automated:
       prune: true
