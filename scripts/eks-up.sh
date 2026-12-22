@@ -40,7 +40,10 @@ check_images() {
   read -r url revision < <(jq --raw-output '
     select(.kind == "Application" and .metadata.name == "root") | .spec.source | "\(.repoURL) \(.targetRevision)"
   ' <<<"$applications")
-  git -C "$repository" fetch --quiet "$url" "$revision"
+  if ! GIT_TERMINAL_PROMPT=0 git -C "$repository" -c credential.helper= fetch --quiet "$url" "$revision"; then
+    echo "Couldn't read $url without logging in, which is how Argo CD reads it." >&2
+    exit 1
+  fi
   if ! images=$(git -C "$repository" show "FETCH_HEAD:$overlay" 2>/dev/null); then
     echo "Argo CD installs what's on the $revision branch on GitHub, and $overlay isn't there yet." >&2
     exit 1
