@@ -54,6 +54,7 @@ jobs:
       - id: select
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          BUILD_ALL: ${{ github.event_name == 'workflow_dispatch' }}
           DEPLOY_EKS: ${{ github.event_name != 'pull_request' && vars.DEPLOY_EKS == 'true' }}
           DEPLOY_PROXMOX: ${{ github.event_name != 'pull_request' && vars.DEPLOY_PROXMOX == 'true' }}
         run: |
@@ -67,10 +68,10 @@ jobs:
           changed=() eks=() proxmox=()
           for service in user-service event-service auth-service booking-service web; do
             tag=$(scripts/image-tag.sh "$service")
-            if [[ $DEPLOY_EKS == true && $(released eks "$service") != "$tag" ]]; then
+            if [[ $DEPLOY_EKS == true && ($BUILD_ALL == true || $(released eks "$service") != "$tag") ]]; then
               eks+=("$service")
             fi
-            if [[ $DEPLOY_PROXMOX == true && $(released proxmox "$service") != "$tag" ]]; then
+            if [[ $DEPLOY_PROXMOX == true && ($BUILD_ALL == true || $(released proxmox "$service") != "$tag") ]]; then
               proxmox+=("$service")
             fi
             if [[ $DEPLOY_EKS == false && $DEPLOY_PROXMOX == false ]]; then
@@ -342,8 +343,10 @@ jobs:
         run: |
           for service in $SERVICES; do
             image=registry.pulsar.local/pulsar/$service:$(scripts/image-tag.sh "$service")
-            scripts/build-image.sh "$service" "$image"
-            docker push "$image"
+            if ! docker pull --quiet "$image" 2>/dev/null; then
+              scripts/build-image.sh "$service" "$image"
+              docker push "$image"
+            fi
           done
 
   release:

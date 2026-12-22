@@ -22,6 +22,8 @@ git push
 
 A release stops before the push when Trivy finds a high or critical vulnerability with a fix in an image. Update the base image or the library it names and push again.
 
+When an image is gone from a registry, start the Pipeline workflow from the Actions tab. It builds every image that's missing.
+
 One release waits for the images of both clusters. Set `DEPLOY_PROXMOX` to `false` while the build runner on Proxmox is down, or the EKS images wait for it too.
 
 ## Change the platform
