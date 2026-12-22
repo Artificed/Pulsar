@@ -23,7 +23,6 @@ resource "aws_iam_role_policy_attachment" "node" {
     "AmazonEC2ContainerRegistryPullOnly",
     "AmazonEKS_CNI_Policy",
     "AmazonEKSWorkerNodePolicy",
-    "AmazonSSMManagedInstanceCore",
   ])
 
   role       = aws_iam_role.node.name
