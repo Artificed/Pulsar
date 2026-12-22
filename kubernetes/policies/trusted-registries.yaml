@@ -28,6 +28,6 @@ spec:
   validations:
     - expression: >-
         variables.containers.all(container,
-          container.image.startsWith("registry.pulsar.local/pulsar/")
+          container.image.startsWith("registry" + "/pulsar/")
           || container.image.startsWith("docker.io/istio/proxyv2:"))
-      message: Images have to come from registry.pulsar.local/pulsar, apart from the Istio sidecar.
+      message: Images have to come from the pulsar repositories in the cluster's registry, apart from the Istio sidecar.

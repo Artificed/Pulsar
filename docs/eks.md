@@ -10,7 +10,7 @@ You need:
 - A quota of 32 vCPUs for running On-Demand Standard instances, which starts at 5 in a new account and can be raised in Service Quotas
 - A domain whose DNS records you can change
 - An S3 bucket with versioning turned on for the Terraform state
-- Terraform, kubectl, Helm and jq, and k6 for the load test
+- Terraform, kubectl, Helm and [yq](https://github.com/mikefarah/yq), and k6 for the load test
 
 The region and the repository address belong to this project. Replace them with yours first, the region in `infrastructure/terraform/environments/eks`, `kubernetes/clusters/eks`, `.github/workflows/pipeline.yaml` and `scripts`, and the address in `kubernetes/argocd` and `kubernetes/clusters`. The account number, domain and backup bucket in `kubernetes/clusters/eks` are only examples, and `scripts/eks-up.sh` fills in the real ones.
 
@@ -42,7 +42,11 @@ terraform plan -out=foundation.tfplan
 terraform apply foundation.tfplan
 ```
 
-It prints four name servers. Add them as `NS` records for `pulsar.example.com` at the provider that hosts `example.com`. For a domain you bought at Route 53 and use without a subdomain, change its name servers to these four instead, which can take two days, and delete the zone AWS made for it.
+It prints four name servers. Add them as `NS` records for `pulsar.example.com` at the provider that hosts `example.com`. For a domain you bought at Route 53 and use without a subdomain, change its name servers to these four instead, which can take two days, and delete the zone AWS made for it. This prints the four name servers once the records work:
+
+```bash
+dig +short NS pulsar.example.com
+```
 
 AWS also sends a mail to the address for the budget alert. Open its link within 12 hours while you're logged in to the same AWS account, and check that the console shows the address as Active. Until then, no alert gets sent.
 
@@ -79,7 +83,7 @@ Put the state bucket in this `backend.hcl` too, then start the script.
 scripts/eks-up.sh
 ```
 
-It stops right away when the images or the `NS` records are still missing. Otherwise it shows the Terraform plan and creates the network, the cluster and the first nodes once you type `yes`. Then it installs Argo CD, which installs everything else from `main`, and prints the address of the app once it's up.
+It shows the Terraform plan and creates the network, the cluster and the first nodes once you type `yes`. Then it installs Argo CD, which installs everything else from `main`, and prints the address of the app and a command that shows how far Argo CD is.
 
 Some applications show as Degraded on the way there because they wait for others. If the script stops, run it again. It continues from there, unless AWS was still creating the cluster, because then Terraform deletes that one first and starts over. When a fix you pushed doesn't reach an application that's stuck, [end its sync](operations.md#change-the-platform). The Kubernetes API only answers the address the script was started from, so run it again when yours changes too.
 
@@ -94,6 +98,12 @@ terraform -chdir=infrastructure/terraform/environments/eks/cluster force-unlock 
 ```
 
 If it then says that something already exists, the last run was cut off before Terraform could write that down. Delete it in the AWS console and run the script once more.
+
+When the run was cut off while Helm was installing Argo CD, the next one says that another operation is in progress. Remove the unfinished install and run the script again.
+
+```bash
+KUBECONFIG=~/.kube/pulsar-eks helm uninstall argocd --namespace argocd
+```
 
 ## Open the dashboards
 
@@ -123,9 +133,9 @@ Start it with the address of the app:
 BASE_URL=https://app.pulsar.example.com k6 run scripts/load-test.js
 ```
 
-For an hour, it sends 20 requests a second from visitors who look at events, book seats and cancel them again. Press Ctrl+C to end it earlier. It then prints how many requests failed on each route and how long the longest stretch of failures took, and saves the same numbers in `load-test.json`.
+For an hour, five visitors a second look at the events and one a second books a seat and cancels it again. Press Ctrl+C to end it earlier. It then prints how many requests failed on each page, and the test fails when that's more than 1% of all requests.
 
-To change the length or the number of requests a second, put `DURATION=10m` or `RATE=50` in front of the command. The computer has to stay awake while it runs. On a Mac, `caffeinate -i` in front of `k6` takes care of that.
+To change the length or how many visitors look at the events, put `DURATION=10m` or `RATE=20` in front of the command. The computer has to stay awake while it runs. On a Mac, `caffeinate -i` in front of `k6` takes care of that.
 
 ## Upgrade Kubernetes
 
@@ -178,6 +188,12 @@ kubectl --namespace mongodb get psmdb-backup --watch
 scripts/eks-down.sh
 ```
 
-The script deletes the load balancer, volumes and nodes that Kubernetes created, then everything Terraform created, and checks that nothing that costs money is left.
+The script deletes the load balancer, volumes and nodes that Kubernetes created, then everything Terraform created. When a step fails or takes too long, it stops there, and you can run it again once the cause is fixed. If your address changed since the start, run `scripts/eks-up.sh` first so that the Kubernetes API answers the new one.
+
+If it keeps getting stuck, delete the load balancer `pulsar`, its security groups and the instances called `pulsar-general` in the AWS console, then let Terraform delete the rest. After that, delete the volumes with the tag `Project=pulsar` in the console too.
+
+```bash
+terraform -chdir=infrastructure/terraform/environments/eks/cluster destroy -var 'admin_cidrs=["127.0.0.1/32"]'
+```
 
 To get rid of what stays as well, empty the backup bucket and the image repositories, then run `terraform destroy` in the foundation. Setting it up again starts from step 1, with new name servers.

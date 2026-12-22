@@ -3,7 +3,6 @@ kind: Kustomization
 
 resources:
   - ../../argocd
-  - root.yaml
   - applications/aws-load-balancer-controller.yaml
   - applications/external-dns.yaml
   - applications/external-secrets.yaml

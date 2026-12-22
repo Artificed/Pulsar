@@ -2,7 +2,7 @@
 
 ## Release a service
 
-A push to `main` builds the services whose code changed since their last release and commits their new image tags to `kustomization.yaml` in `kubernetes/apps/overlays/eks` and `kubernetes/apps/overlays/proxmox`. Argo CD picks the commit up within a few minutes, and Argo Rollouts takes each new version through the canary steps in `kubernetes/apps/base/patches/rollout.yaml`. The error limit is in `kubernetes/apps/base/analysis.yaml`, and a canary that gets no requests goes back too.
+A push to `main` builds the services it changed and commits their new image tags to `kustomization.yaml` in `kubernetes/apps/overlays/eks` and `kubernetes/apps/overlays/proxmox`. Argo CD picks the commit up within a few minutes, and Argo Rollouts takes each new version through the canary steps in `kubernetes/apps/base/patches/rollout.yaml`. The error limit is in `kubernetes/apps/base/analysis.yaml`, and a canary that gets no requests goes back too.
 
 To watch a rollout, skip its remaining steps or stop it, use the Argo Rollouts plugin for kubectl:
 
@@ -22,7 +22,7 @@ git push
 
 A release stops before the push when Trivy finds a high or critical vulnerability with a fix in an image. Update the base image or the library it names and push again.
 
-When an image is gone from a registry, start the Pipeline workflow from the Actions tab. It builds every image that's missing.
+When a release failed or an image is gone from a registry, start the Pipeline workflow from the Actions tab. It builds and releases all five services.
 
 One release waits for the images of both clusters. Set `DEPLOY_PROXMOX` to `false` while the build runner on Proxmox is down, or the EKS images wait for it too.
 
@@ -97,7 +97,7 @@ EOF
 kubectl --namespace mongodb get psmdb-restore --watch
 ```
 
-A rebuilt cluster doesn't list the old backups. Look up the name in the bucket, which is a date like `2026-12-17T18:00:00Z`, and replace the `backupName` line with the ones below. On EKS, the name of the bucket is in the parameter `/pulsar/backup-bucket`. The MongoDB passwords have to be the ones the old cluster had. They're in `vault.yaml` for Proxmox and in Parameter Store for EKS.
+A rebuilt cluster doesn't list the old backups. Look up the name in the bucket, which is a date like `2026-12-17T18:00:00Z`, and replace the `backupName` line with the ones below. The name of the bucket is in the parameter `/pulsar/backup-bucket` on EKS and in `kubernetes/clusters/proxmox/values/mongodb.yaml` on Proxmox. The MongoDB passwords have to be the ones the old cluster had, which are in Parameter Store on EKS and in `vault.yaml` on Proxmox.
 
 ```yaml
   storageName: s3
@@ -106,7 +106,13 @@ A rebuilt cluster doesn't list the old backups. Look up the name in the bucket, 
     destination: s3://<bucket>/<name>
 ```
 
-## Renew the cluster certificates
+## EKS
+
+The [EKS guide](eks.md) covers starting, upgrading and deleting the cluster.
+
+## Proxmox
+
+### Renew the cluster certificates
 
 The certificates that kubeadm makes last a year. Run this on a control plane to see when they expire:
 
@@ -125,16 +131,16 @@ Then run the Kubernetes part of the playbook and copy the new access file to you
 
 ```bash
 ansible-playbook site.yaml --ask-vault-pass --tags kubernetes
-scp pulsar@192.168.100.31:.kube/config ~/.kube/pulsar
+scp pulsar@192.168.100.31:.kube/config ~/.kube/pulsar-proxmox
 ```
 
-## Add a worker
+### Add a worker
 
 1. Add the VM to `virtual_machines` in `infrastructure/terraform/environments/proxmox/locals.tf`.
-2. Add its address to `infrastructure/ansible/inventory/production/hosts.yaml` and to the [IP plan](ip-plan.md).
+2. Add its address to `infrastructure/ansible/inventory/proxmox/hosts.yaml` and to the [IP plan](proxmox-ip-plan.md).
 3. Apply Terraform, then run the playbook.
 
-## Restore a VM
+### Restore a VM
 
 Run this on the Proxmox node that holds the VM, here `worker1`.
 
@@ -146,7 +152,7 @@ qmrestore /mnt/pve/backup/dump/<backup file> 1041 --force --storage ceph-vm
 ha-manager set vm:1041 --state started
 ```
 
-## Change bandwidth
+### Change bandwidth
 
 Every network has a high queue (60M up, 80M down) and a normal one (10M both ways). Turn one on and the other off from the router.
 
@@ -161,7 +167,7 @@ To give a single PC its own limit, put its queue above the one for its network.
 /queue simple add name=pc-high target=192.168.10.25/32 max-limit=60M/80M place-before=[find name=employees-high]
 ```
 
-## Turn the internet on or off
+### Turn the internet on or off
 
 The router does this at 07:00 and 19:00 for employees, guests and Wi-Fi. The servers stay online. To do it by hand:
 
@@ -170,7 +176,7 @@ The router does this at 07:00 and 19:00 for employees, guests and Wi-Fi. The ser
 /system script run internet-on
 ```
 
-## Restore the router
+### Restore the router
 
 The router emails a backup and a readable export every night at 02:00. Upload the backup file, then load it with the backup password.
 

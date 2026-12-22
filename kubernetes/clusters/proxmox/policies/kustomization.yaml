@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../../policies
+
+patches:
+  - target:
+      kind: ValidatingPolicy
+      name: trusted-registries
+    patch: |-
+      - op: replace
+        path: /spec/validations/0/expression
+        value: >-
+          variables.containers.all(container,
+            container.image.startsWith("registry.pulsar.local/pulsar/")
+            || container.image.startsWith("docker.io/istio/proxyv2:"))

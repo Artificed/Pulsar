@@ -20,3 +20,19 @@ images:
   - name: web
     newName: registry.pulsar.local/pulsar/web
     newTag: set-by-pipeline
+
+patches:
+  - target:
+      kind: VirtualService
+      name: auth-service|booking-service|browser-telemetry|event-service|web
+    patch: |-
+      - op: replace
+        path: /spec/hosts/0
+        value: app.pulsar.local
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: add
+        path: /spec/template/spec/imagePullSecrets
+        value:
+          - name: registry

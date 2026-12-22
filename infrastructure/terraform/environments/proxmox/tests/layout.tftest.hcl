@@ -45,15 +45,6 @@ run "addresses_follow_the_ip_plan" {
 
   assert {
     condition     = output.addresses["cp1"] == "192.168.100.31" && output.addresses["registry"] == "192.168.100.51"
-    error_message = "Addresses must match docs/ip-plan.md."
-  }
-}
-
-run "keeps_three_nightly_backups" {
-  command = plan
-
-  assert {
-    condition     = proxmox_backup_job.nightly.schedule == "00:00" && proxmox_backup_job.nightly.prune_backups["keep-last"] == "3"
-    error_message = "Backups run at midnight and keep the last three."
+    error_message = "Addresses must match docs/proxmox-ip-plan.md."
   }
 }

@@ -1,4 +1,4 @@
-# IP plan
+# Proxmox IP plan
 
 ## Networks
 

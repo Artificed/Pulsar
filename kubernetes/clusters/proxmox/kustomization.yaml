@@ -47,6 +47,13 @@ patches:
         value: kubernetes/clusters/proxmox/platform
   - target:
       kind: Application
+      name: policies
+    patch: |-
+      - op: replace
+        path: /spec/source/path
+        value: kubernetes/clusters/proxmox/policies
+  - target:
+      kind: Application
       name: pulsar
     patch: |-
       - op: replace

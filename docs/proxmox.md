@@ -1,6 +1,6 @@
 # Proxmox
 
-This goes from empty machines to a running app on Proxmox. Addresses are in the [IP plan](ip-plan.md), and AWS has [its own guide](eks.md).
+This sets the platform up on Proxmox, from empty machines to a running app. Addresses are in the [IP plan](proxmox-ip-plan.md), and the [EKS guide](eks.md) covers AWS.
 
 You need:
 
@@ -109,10 +109,10 @@ In the GitHub settings of your repository, under Actions, General, require appro
 ```bash
 cd infrastructure/ansible
 ansible-galaxy collection install -r requirements.yaml
-cp vault.example.yaml inventory/production/group_vars/all/vault.yaml
+cp vault.example.yaml inventory/proxmox/group_vars/all/vault.yaml
 ```
 
-Set `github_repository` in `inventory/production/group_vars/all/main.yaml` to your repository, replace `https://github.com/Artificed/Pulsar.git` with its address in `kubernetes/argocd` and `kubernetes/clusters`, and put the name and region of the backup bucket in `kubernetes/clusters/proxmox/values/mongodb.yaml`. Fill in `vault.yaml`, then encrypt it.
+Set `github_repository` in `inventory/proxmox/group_vars/all/main.yaml` to your repository, replace `https://github.com/Artificed/Pulsar.git` with its address in `kubernetes/argocd` and `kubernetes/clusters`, and put the name and region of the backup bucket in `kubernetes/clusters/proxmox/values/mongodb.yaml`. Fill in `vault.yaml`, then encrypt it.
 
 | Value | How to get it |
 |---|---|
@@ -124,7 +124,7 @@ Set `github_repository` in `inventory/production/group_vars/all/main.yaml` to yo
 | `vault_smtp` | Your mail provider, with an app password for Gmail |
 
 ```bash
-ansible-vault encrypt inventory/production/group_vars/all/vault.yaml
+ansible-vault encrypt inventory/proxmox/group_vars/all/vault.yaml
 ansible-playbook site.yaml --ask-vault-pass
 ```
 
@@ -153,9 +153,9 @@ The pipeline pushes that commit to `main` as `github-actions[bot]`, so a branch 
 Copy the cluster access file and the certificate authority from `cp1`.
 
 ```bash
-scp pulsar@192.168.100.31:.kube/config ~/.kube/pulsar
+scp pulsar@192.168.100.31:.kube/config ~/.kube/pulsar-proxmox
 scp pulsar@192.168.100.31:/usr/local/share/ca-certificates/pulsar-ca.crt .
-export KUBECONFIG=~/.kube/pulsar
+export KUBECONFIG=~/.kube/pulsar-proxmox
 
 kubectl get nodes
 kubectl --namespace argocd get applications

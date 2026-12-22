@@ -1,21 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
-if [[ $# -lt 2 ]]; then
-  echo "usage: $0 <service> <image> [docker build options]" >&2
-  exit 64
-fi
+cd "$(dirname "$0")/.."
 
 service=$1
 image=$2
-repository=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-shift 2
-set -- --pull --no-cache-filter production "$@"
+trivy=ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
 
 if [[ $service == web ]]; then
-  docker build "$@" --tag "$image" "$repository/apps/web"
+  docker build --pull --no-cache-filter production --tag "$image" apps/web
 else
-  docker build "$@" --build-arg "SERVICE=$service" --file "$repository/services/Dockerfile" --tag "$image" "$repository"
+  docker build --pull --no-cache-filter production --tag "$image" \
+    --build-arg "SERVICE=$service" --file services/Dockerfile .
 fi
 
-"$repository/scripts/scan-image.sh" "$image"
+docker run --rm \
+  --volume /var/run/docker.sock:/var/run/docker.sock:ro \
+  --volume trivy-cache:/root/.cache \
+  "$trivy" image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress "$image"

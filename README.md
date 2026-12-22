@@ -30,7 +30,7 @@ The cluster is meant to run for a few hours and get deleted again, while the ima
 
 Proxmox uses the same applications, policies and dashboards from this repository. These layers are different:
 
-![Proxmox architecture](docs/images/architecture.png)
+![Proxmox architecture](docs/images/architecture-proxmox.png)
 
 | Layer | Built with | What it does |
 |---|---|---|
@@ -75,9 +75,9 @@ In both screenshots, the event service was stopped for 40 seconds, which is wher
 | Path | What's there |
 |---|---|
 | `infrastructure/terraform/environments/eks` | Network, cluster and IAM roles on AWS, and the image repositories, secrets and backup bucket that stay |
-| `infrastructure/mikrotik` | Router network, firewall, Wi-Fi, bandwidth and backups |
+| `infrastructure/mikrotik` | Router for Proxmox, with its network, firewall, Wi-Fi, bandwidth and backups |
 | `infrastructure/terraform/environments/proxmox` | Proxmox VMs, failover rules and nightly backups |
-| `infrastructure/ansible` | Servers, load balancers, registry, cluster and build runner |
+| `infrastructure/ansible` | Proxmox servers, load balancers, registry, cluster and build runner |
 | `kubernetes/argocd` | Argo CD and one application for each chart and folder below, with pinned chart versions |
 | `kubernetes/clusters` | Applications, settings, storage, certificates and gateway that only EKS or only Proxmox has |
 | `kubernetes/platform` | Service mesh, certificates and rate limits |
@@ -86,7 +86,7 @@ In both screenshots, the event service was stopped for 40 seconds, which is wher
 | `kubernetes/observability` | Monitoring stack, dashboards and alerts |
 | `kubernetes/apps` | Deployments, canary rollouts, autoscaling, routes and access rules, with the image tags of each cluster |
 | `.github/workflows` | Tests, image builds and releases |
-| `scripts` | Image builds, scans and tags, chart rendering, starting and deleting the EKS cluster, and the load test |
+| `scripts` | Image builds and scans, chart rendering, starting and deleting the EKS cluster, and the load test |
 | `database` | Sharding script and seed data |
 | `services`, `proto` | Auth, user, event and booking services and their gRPC contracts |
 | `apps/web` | Next.js frontend and the chat route |
@@ -107,22 +107,22 @@ In both screenshots, the event service was stopped for 40 seconds, which is wher
 2. Create the Proxmox cluster and its shared storage.
 3. Run `terraform apply` to create the VMs.
 4. Run `ansible-playbook site.yaml` to set up the servers and the cluster and start Argo CD, which installs everything else.
-5. Turn on deployments in the GitHub settings. Every push to `main` then releases the services it changed.
+5. Turn on deployments in the GitHub settings and run the pipeline, which builds the images.
 
 ### Guides
 
-The [EKS guide](docs/eks.md) and the [Proxmox guide](docs/setup.md) have every command. There's also an [architecture guide](docs/architecture.md), an [operations guide](docs/operations.md) for releasing, scaling and restoring, and an [IP plan](docs/ip-plan.md) for the Proxmox network.
+The [EKS guide](docs/eks.md) and the [Proxmox guide](docs/proxmox.md) have every command. There's also an [architecture guide](docs/architecture.md), an [operations guide](docs/operations.md) for releasing, scaling and restoring, and an [IP plan](docs/proxmox-ip-plan.md) for the Proxmox network.
 
 ## Run the checks
 
-The pipeline runs these too. They need Docker, Terraform, Ansible, kubectl, Helm, jq, Java 25 and Node.js 24.
+The pipeline runs these too. They need Docker, Terraform, Ansible, kubectl, Helm, [yq](https://github.com/mikefarah/yq), Java 25 and Node.js 24.
 
 ```bash
-for environment in proxmox eks/foundation eks/cluster; do
+for environment in eks/foundation eks/cluster proxmox; do
   (cd "infrastructure/terraform/environments/$environment" && terraform init -backend=false && terraform test)
 done
 (cd infrastructure/ansible && ansible-galaxy collection install -r requirements.yaml && ansible-playbook site.yaml --syntax-check)
-for cluster in proxmox eks; do
+for cluster in eks proxmox; do
   kubectl kustomize "kubernetes/apps/overlays/$cluster"
   scripts/render-charts.sh "$cluster" 1.36.8
 done

@@ -6,7 +6,7 @@ metadata:
     app.kubernetes.io/name: event-service
 spec:
   hosts:
-    - app.pulsar.local
+    - "*"
   gateways:
     - istio-ingress/pulsar
   http:

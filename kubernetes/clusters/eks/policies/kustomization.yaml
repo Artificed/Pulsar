@@ -5,20 +5,6 @@ resources:
   - ../../../policies
   - ../settings
 
-patches:
-  - target:
-      kind: ValidatingPolicy
-      name: trusted-registries
-    patch: |-
-      - op: replace
-        path: /spec/validations/0
-        value:
-          expression: >-
-            variables.containers.all(container,
-              container.image.startsWith("ecr" + "/pulsar/")
-              || container.image.startsWith("docker.io/istio/proxyv2:"))
-          message: Images have to come from the pulsar repositories in ECR, apart from the Istio sidecar.
-
 replacements:
   - source:
       kind: ConfigMap
