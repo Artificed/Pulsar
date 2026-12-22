@@ -90,13 +90,17 @@ The [setup guide](docs/setup.md) has every command. There's also an [architectur
 
 ## Run the checks
 
-The pipeline runs these too. They need Docker, Terraform, Ansible, kubectl, Helm, jq, yq, Java 25 and Node.js 24.
+The pipeline runs these too. They need Docker, Terraform, Ansible, kubectl, Helm, jq, Java 25 and Node.js 24.
 
 ```bash
-(cd infrastructure/terraform/environments/proxmox && terraform init -backend=false && terraform test)
+for environment in proxmox eks/foundation eks/cluster; do
+  (cd "infrastructure/terraform/environments/$environment" && terraform init -backend=false && terraform test)
+done
 (cd infrastructure/ansible && ansible-galaxy collection install -r requirements.yaml && ansible-playbook site.yaml --syntax-check)
-kubectl kustomize kubernetes/apps/overlays/proxmox
-scripts/render-charts.sh
+for cluster in proxmox eks; do
+  kubectl kustomize "kubernetes/apps/overlays/$cluster"
+  scripts/render-charts.sh "$cluster" 1.36.8
+done
 (cd services && ./gradlew check)
 (cd apps/web && npm ci && npm run typecheck)
 ```
