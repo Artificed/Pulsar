@@ -3,7 +3,11 @@ import exec from 'k6/execution';
 import { sleep } from 'k6';
 import { Rate, Trend } from 'k6/metrics';
 
-const baseUrl = (__ENV.BASE_URL || 'https://app.pulsar.example.com').replace(/\/+$/, '');
+if (!__ENV.BASE_URL) {
+  throw new Error('Set BASE_URL to the address of the app, such as https://app.pulsar.example.com.');
+}
+
+const baseUrl = __ENV.BASE_URL.replace(/\/+$/, '');
 const duration = __ENV.DURATION || '1h';
 const requestsPerSecond = Number(__ENV.RATE || 20);
 const summaryFile = __ENV.SUMMARY || 'load-test.json';
@@ -122,7 +126,6 @@ export function handleSummary({ metrics, state }) {
   }
   const end = Date.now();
   const summary = {
-    url: baseUrl,
     start: new Date(end - state.testRunDurationMs).toISOString(),
     end: new Date(end).toISOString(),
     ...numbers(metrics, ''),
