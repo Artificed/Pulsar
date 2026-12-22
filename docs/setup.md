@@ -1,4 +1,4 @@
-# Setup
+# Proxmox
 
 This goes from empty machines to a running app on Proxmox. Addresses are in the [IP plan](ip-plan.md), and AWS has [its own guide](eks.md).
 
