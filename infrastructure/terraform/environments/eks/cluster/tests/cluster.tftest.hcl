@@ -161,6 +161,13 @@ run "controllers_only_reach_what_they_need" {
 
   assert {
     condition = [
+      for statement in data.aws_iam_policy_document.external_dns.statement : statement.resources if contains(statement.actions, "route53:ListTagsForResources")
+    ] == [toset(["arn:aws:route53:::hostedzone/*"])]
+    error_message = "ExternalDNS finds the zone by its tag, so it has to read the tags of every zone."
+  }
+
+  assert {
+    condition = [
       for statement in data.aws_iam_policy_document.cert_manager.statement : {
         for condition in statement.condition : condition.variable => join(" ", condition.values)
       } if contains(statement.actions, "route53:ChangeResourceRecordSets")

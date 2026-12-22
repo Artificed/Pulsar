@@ -5,6 +5,11 @@ data "aws_iam_policy_document" "external_dns" {
   }
 
   statement {
+    actions   = ["route53:ListTagsForResources"]
+    resources = ["arn:aws:route53:::hostedzone/*"]
+  }
+
+  statement {
     actions   = ["route53:ListResourceRecordSets"]
     resources = [data.aws_route53_zone.main.arn]
   }

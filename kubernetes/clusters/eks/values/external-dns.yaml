@@ -2,13 +2,13 @@ provider:
   name: aws
 
 sources:
-  - service
+  - istio-gateway
 
 policy: sync
 registry: txt
 txtOwnerId: pulsar
-domainFilters:
-  - pulsar.example.com
+extraArgs:
+  - --aws-zone-tags=Project=pulsar
 
 resources:
   requests:

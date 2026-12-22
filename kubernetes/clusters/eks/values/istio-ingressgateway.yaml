@@ -20,7 +20,6 @@ topologySpreadConstraints:
 service:
   loadBalancerClass: service.k8s.aws/nlb
   annotations:
-    external-dns.alpha.kubernetes.io/hostname: app.pulsar.example.com
     service.beta.kubernetes.io/aws-load-balancer-attributes: load_balancing.cross_zone.enabled=true
     service.beta.kubernetes.io/aws-load-balancer-name: pulsar
     service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
