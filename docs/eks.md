@@ -188,6 +188,12 @@ kubectl --namespace mongodb get psmdb-backup --watch
 scripts/eks-down.sh
 ```
 
-The script deletes the load balancer, volumes and nodes that Kubernetes created, then everything Terraform created, and checks that nothing that costs money is left.
+The script deletes the load balancer, volumes and nodes that Kubernetes created, then everything Terraform created. When a step fails or takes too long, it stops there, and you can run it again once the cause is fixed. If your address changed since the start, run `scripts/eks-up.sh` first so that the Kubernetes API answers the new one.
+
+If it keeps getting stuck, delete the load balancer `pulsar`, its security groups and the instances called `pulsar-general` in the AWS console, then let Terraform delete the rest. After that, delete the volumes with the tag `Project=pulsar` in the console too.
+
+```bash
+terraform -chdir=infrastructure/terraform/environments/eks/cluster destroy -var 'admin_cidrs=["127.0.0.1/32"]'
+```
 
 To get rid of what stays as well, empty the backup bucket and the image repositories, then run `terraform destroy` in the foundation. Setting it up again starts from step 1, with new name servers.
