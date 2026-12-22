@@ -332,7 +332,7 @@ jobs:
             --load \
             --platform linux/arm64 \
             --cache-from "type=gha,scope=$SERVICE" \
-            --cache-to "type=gha,mode=max,scope=$SERVICE"
+            --cache-to "type=gha,mode=max,scope=$SERVICE,ignore-error=true"
           docker push "$IMAGE"
 
   build-proxmox:
