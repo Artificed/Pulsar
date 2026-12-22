@@ -49,7 +49,7 @@ check_images() {
   unreleased=$(awk '$2 == "set-by-pipeline" { print $1 }' <<<"$images")
   if [[ -n $unreleased ]]; then
     echo "The pipeline has to release these services for EKS first: ${unreleased//$'\n'/, }." >&2
-    echo "Set the repository variable DEPLOY_EKS to true and run the Pipeline workflow on $revision." >&2
+    echo "Set the repository variable DEPLOY_EKS to true and the secret AWS_ACCOUNT_ID to the account number, then run the Pipeline workflow on $revision." >&2
     exit 1
   fi
 }
