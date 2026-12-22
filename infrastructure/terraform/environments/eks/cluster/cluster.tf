@@ -75,7 +75,10 @@ resource "aws_eks_cluster" "main" {
     Name = var.project
   }
 
-  depends_on = [aws_iam_role_policy_attachment.cluster]
+  depends_on = [
+    aws_iam_role.node,
+    aws_iam_role_policy_attachment.cluster,
+  ]
 }
 
 resource "aws_ec2_tag" "cluster_security_group" {
