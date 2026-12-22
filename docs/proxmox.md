@@ -1,6 +1,6 @@
 # Proxmox
 
-This goes from empty machines to a running app on Proxmox. Addresses are in the [IP plan](ip-plan.md), and AWS has [its own guide](eks.md).
+This sets the platform up on Proxmox, from empty machines to a running app. Addresses are in the [IP plan](proxmox-ip-plan.md), and the [EKS guide](eks.md) covers AWS.
 
 You need:
 

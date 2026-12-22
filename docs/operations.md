@@ -131,7 +131,7 @@ scp pulsar@192.168.100.31:.kube/config ~/.kube/pulsar
 ## Add a worker
 
 1. Add the VM to `virtual_machines` in `infrastructure/terraform/environments/proxmox/locals.tf`.
-2. Add its address to `infrastructure/ansible/inventory/production/hosts.yaml` and to the [IP plan](ip-plan.md).
+2. Add its address to `infrastructure/ansible/inventory/production/hosts.yaml` and to the [IP plan](proxmox-ip-plan.md).
 3. Apply Terraform, then run the playbook.
 
 ## Restore a VM

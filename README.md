@@ -111,7 +111,7 @@ In both screenshots, the event service was stopped for 40 seconds, which is wher
 
 ### Guides
 
-The [EKS guide](docs/eks.md) and the [Proxmox guide](docs/setup.md) have every command. There's also an [architecture guide](docs/architecture.md), an [operations guide](docs/operations.md) for releasing, scaling and restoring, and an [IP plan](docs/ip-plan.md) for the Proxmox network.
+The [EKS guide](docs/eks.md) and the [Proxmox guide](docs/proxmox.md) have every command. There's also an [architecture guide](docs/architecture.md), an [operations guide](docs/operations.md) for releasing, scaling and restoring, and an [IP plan](docs/proxmox-ip-plan.md) for the Proxmox network.
 
 ## Run the checks
 

@@ -45,7 +45,7 @@ run "addresses_follow_the_ip_plan" {
 
   assert {
     condition     = output.addresses["cp1"] == "192.168.100.31" && output.addresses["registry"] == "192.168.100.51"
-    error_message = "Addresses must match docs/ip-plan.md."
+    error_message = "Addresses must match docs/proxmox-ip-plan.md."
   }
 }
 
