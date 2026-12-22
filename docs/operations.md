@@ -2,7 +2,7 @@
 
 ## Release a service
 
-A push to `main` builds the services whose code changed since their last release and commits their new image tags to `kustomization.yaml` in `kubernetes/apps/overlays/proxmox` and `kubernetes/apps/overlays/eks`. Argo CD picks the commit up within a few minutes, and Argo Rollouts takes each new version through the canary steps in `kubernetes/apps/base/patches/rollout.yaml`. The error limit is in `kubernetes/apps/base/analysis.yaml`, and a canary that gets no requests goes back too.
+A push to `main` builds the services whose code changed since their last release and commits their new image tags to `kustomization.yaml` in `kubernetes/apps/overlays/eks` and `kubernetes/apps/overlays/proxmox`. Argo CD picks the commit up within a few minutes, and Argo Rollouts takes each new version through the canary steps in `kubernetes/apps/base/patches/rollout.yaml`. The error limit is in `kubernetes/apps/base/analysis.yaml`, and a canary that gets no requests goes back too.
 
 To watch a rollout, skip its remaining steps or stop it, use the Argo Rollouts plugin for kubectl:
 
@@ -28,7 +28,7 @@ One release waits for the images of both clusters. Set `DEPLOY_PROXMOX` to `fals
 
 ## Change the platform
 
-Chart versions are in `kubernetes/argocd/applications` and their settings in `kubernetes/platform`, `kubernetes/observability` and `kubernetes/mongodb`. Anything only one cluster has is in `kubernetes/clusters/proxmox` or `kubernetes/clusters/eks`. Argo CD applies a change once it's on `main`, and it undoes changes made with `kubectl` or `helm`.
+Chart versions are in `kubernetes/argocd/applications` and their settings in `kubernetes/platform`, `kubernetes/observability` and `kubernetes/mongodb`. Anything only one cluster has is in `kubernetes/clusters/eks` or `kubernetes/clusters/proxmox`. Argo CD applies a change once it's on `main`, and it undoes changes made with `kubectl` or `helm`.
 
 ```bash
 kubectl --namespace argocd get applications
@@ -38,7 +38,7 @@ An application that's still syncing can hold on to the chart version and setting
 
 ## Open the dashboards
 
-Grafana is at https://grafana.pulsar.local and Argo CD at https://argocd.pulsar.local, and both only open from the employee and server networks. Kiali and Hubble need a port forward, and on EKS [all of them do](eks.md#open-the-dashboards).
+On EKS, every dashboard [needs a port forward](eks.md#open-the-dashboards). On Proxmox, Grafana is at https://grafana.pulsar.local and Argo CD at https://argocd.pulsar.local, and both only open from the employee and server networks, while Kiali and Hubble need a port forward.
 
 The Argo CD user is `admin`, with this password:
 
