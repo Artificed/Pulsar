@@ -6,6 +6,7 @@ resources:
   - root.yaml
   - applications/external-secrets.yaml
   - applications/karpenter.yaml
+  - applications/trust-manager.yaml
 
 patches:
   - target:

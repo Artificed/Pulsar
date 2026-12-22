@@ -6,3 +6,4 @@ resources:
   - nodes.yaml
   - storage-class.yaml
   - secrets.yaml
+  - certificates.yaml
