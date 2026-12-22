@@ -1,6 +1,6 @@
 # Pulsar
 
-A self-hosted Kubernetes platform on Proxmox, written as code from the router up to the dashboards. It runs an event booking app with Spring Boot services, a Next.js frontend and a Gemini chat assistant.
+A self-hosted Kubernetes platform on Proxmox, written as code from the router up to the dashboards. It runs an event booking app with Spring Boot services, a Next.js frontend and a Gemini chat assistant. The same platform can also be set up on AWS EKS.
 
 ![Architecture](docs/images/architecture.png)
 
@@ -32,6 +32,23 @@ Argo CD installs everything on the cluster from this repository and keeps it in 
 | One worker | Its pods start on the other workers, and MongoDB keeps a majority in every replica set |
 | One Proxmox node | Its VMs restart on the remaining nodes |
 
+## On AWS
+
+EKS uses the same applications, policies and dashboards from this repository. These parts are different:
+
+| Part | Proxmox | EKS |
+|---|---|---|
+| Nodes | VMs set up by Ansible | Graviton instances that Karpenter adds and removes |
+| Pod network | Cilium | Amazon VPC CNI |
+| Volumes | Longhorn | EBS |
+| Load balancer | HAProxy and MetalLB | Network Load Balancer, with its DNS record from ExternalDNS |
+| Certificate of the app | Internal certificate authority | Let's Encrypt |
+| Secrets | Ansible Vault | Parameter Store, read by External Secrets |
+| Images | Private registry | ECR |
+| Access to AWS | Access key for the MongoDB backups | An IAM role for each controller through Pod Identity |
+
+The cluster is meant to run for a few hours and get deleted again, while the images, secrets, DNS zone and backups stay. The [EKS guide](docs/eks.md) covers starting, upgrading and deleting it.
+
 ## Dashboards
 
 In both screenshots, the event service was stopped for 40 seconds, which is where the failed calls and errors come from.
@@ -45,16 +62,18 @@ In both screenshots, the event service was stopped for 40 seconds, which is wher
 | Path | What's there |
 |---|---|
 | `infrastructure/mikrotik` | Router network, firewall, Wi-Fi, bandwidth and backups |
-| `infrastructure/terraform` | Proxmox VMs, failover rules and nightly backups |
+| `infrastructure/terraform/environments/proxmox` | Proxmox VMs, failover rules and nightly backups |
+| `infrastructure/terraform/environments/eks` | Network, cluster and IAM roles on AWS, and the image repositories, secrets and backup bucket that stay |
 | `infrastructure/ansible` | Servers, load balancers, registry, cluster and build runner |
 | `kubernetes/argocd` | Argo CD and one application for each chart and folder below, with pinned chart versions |
-| `kubernetes/platform` | Networking, storage, certificates and the service mesh |
+| `kubernetes/clusters` | Applications, settings, storage, certificates and gateway that only Proxmox or only EKS has |
+| `kubernetes/platform` | Service mesh, certificates and rate limits |
 | `kubernetes/policies` | Kyverno rules for the pods of the services |
 | `kubernetes/mongodb` | Sharded MongoDB cluster |
 | `kubernetes/observability` | Monitoring stack, dashboards and alerts |
-| `kubernetes/apps` | Deployments, canary rollouts, autoscaling, routes and access rules |
+| `kubernetes/apps` | Deployments, canary rollouts, autoscaling, routes and access rules, with the image tags of each cluster |
 | `.github/workflows` | Tests, image builds and releases |
-| `scripts` | Image builds, image scans, image tags and chart rendering |
+| `scripts` | Image builds, scans and tags, chart rendering, starting and deleting the EKS cluster, and the load test |
 | `database` | Sharding script and seed data |
 | `services`, `proto` | Auth, user, event and booking services and their gRPC contracts |
 | `apps/web` | Next.js frontend and the chat route |
@@ -67,7 +86,7 @@ In both screenshots, the event service was stopped for 40 seconds, which is wher
 4. Run `ansible-playbook site.yaml` to set up the servers and the cluster and start Argo CD, which installs everything else.
 5. Turn on deployments in the GitHub settings. Every push to `main` then releases the services it changed.
 
-The [setup guide](docs/setup.md) has every command. There's also an [architecture guide](docs/architecture.md), an [IP plan](docs/ip-plan.md) and an [operations guide](docs/operations.md) for releasing, scaling and restoring.
+The [setup guide](docs/setup.md) has every command. There's also an [architecture guide](docs/architecture.md), an [IP plan](docs/ip-plan.md), an [operations guide](docs/operations.md) for releasing, scaling and restoring, and an [EKS guide](docs/eks.md) for AWS.
 
 ## Run the checks
 
