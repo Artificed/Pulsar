@@ -108,11 +108,12 @@ allow_this_address() {
 }
 
 connect() {
-  local tries=30
+  local tries=30 error
   aws eks update-kubeconfig --name "$cluster" --kubeconfig "$KUBECONFIG" >/dev/null
-  until kubectl --request-timeout=10s get --raw /readyz >/dev/null 2>&1; do
+  until error=$(kubectl --request-timeout=10s get --raw /readyz 2>&1 >/dev/null); do
     if ((--tries == 0)); then
-      echo "The Kubernetes API doesn't answer. It's open for $TF_VAR_admin_cidrs." >&2
+      echo "Couldn't connect to the Kubernetes API. It's open for $TF_VAR_admin_cidrs and says:" >&2
+      echo "$error" >&2
       exit 1
     fi
     sleep 10
