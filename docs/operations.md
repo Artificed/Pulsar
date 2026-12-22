@@ -2,7 +2,7 @@
 
 ## Release a service
 
-A push to `main` builds the services whose code changed since their last release and commits their new image tags to `kubernetes/apps/overlays/proxmox/kustomization.yaml`. Argo CD picks the commit up within a few minutes, and Argo Rollouts takes each new version through the canary steps in `kubernetes/apps/base/patches/rollout.yaml`. The error limit is in `kubernetes/apps/base/analysis.yaml`, and a canary that gets no requests goes back too.
+A push to `main` builds the services whose code changed since their last release and commits their new image tags to `kustomization.yaml` in `kubernetes/apps/overlays/proxmox` and `kubernetes/apps/overlays/eks`. Argo CD picks the commit up within a few minutes, and Argo Rollouts takes each new version through the canary steps in `kubernetes/apps/base/patches/rollout.yaml`. The error limit is in `kubernetes/apps/base/analysis.yaml`, and a canary that gets no requests goes back too.
 
 To watch a rollout, skip its remaining steps or stop it, use the Argo Rollouts plugin for kubectl:
 
@@ -22,9 +22,11 @@ git push
 
 A release stops before the push when Trivy finds a high or critical vulnerability with a fix in an image. Update the base image or the library it names and push again.
 
+One release waits for the images of both clusters. Set `DEPLOY_PROXMOX` to `false` while the build runner on Proxmox is down, or the EKS images wait for it too.
+
 ## Change the platform
 
-Chart versions are in `kubernetes/argocd/applications` and their settings in `kubernetes/platform`, `kubernetes/observability` and `kubernetes/mongodb`. Argo CD applies a change once it's on `main`, and it undoes changes made with `kubectl` or `helm`.
+Chart versions are in `kubernetes/argocd/applications` and their settings in `kubernetes/platform`, `kubernetes/observability` and `kubernetes/mongodb`. Anything only one cluster has is in `kubernetes/clusters/proxmox` or `kubernetes/clusters/eks`. Argo CD applies a change once it's on `main`, and it undoes changes made with `kubectl` or `helm`.
 
 ```bash
 kubectl --namespace argocd get applications
@@ -32,7 +34,7 @@ kubectl --namespace argocd get applications
 
 ## Open the dashboards
 
-Grafana is at https://grafana.pulsar.local and Argo CD at https://argocd.pulsar.local, and both only open from the employee and server networks. Kiali and Hubble need a port forward.
+Grafana is at https://grafana.pulsar.local and Argo CD at https://argocd.pulsar.local, and both only open from the employee and server networks. Kiali and Hubble need a port forward, and on EKS [all of them do](eks.md#open-the-dashboards).
 
 The Argo CD user is `admin`, with this password:
 
@@ -91,7 +93,7 @@ EOF
 kubectl --namespace mongodb get psmdb-restore --watch
 ```
 
-A rebuilt cluster doesn't list the old backups. Look up the name in the bucket, which is a date like `2026-12-17T18:00:00Z`, and replace the `backupName` line with the ones below. The MongoDB passwords in `vault.yaml` have to be the ones the old cluster had.
+A rebuilt cluster doesn't list the old backups. Look up the name in the bucket, which is a date like `2026-12-17T18:00:00Z`, and replace the `backupName` line with the ones below. The MongoDB passwords have to be the ones the old cluster had. They're in `vault.yaml` for Proxmox and in Parameter Store for EKS.
 
 ```yaml
   storageName: s3
