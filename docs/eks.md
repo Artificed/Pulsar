@@ -43,9 +43,11 @@ It prints four name servers. Add them as `NS` records for `pulsar.example.com` a
 Terraform generates the passwords, and the Gemini key and the mail account are set by hand. Separate several alert addresses with `;`.
 
 ```bash
-aws ssm put-parameter --name /pulsar/gemini-api-key --type SecureString --overwrite --value '<key>'
+aws ssm put-parameter --region ap-southeast-3 --name /pulsar/gemini-api-key \
+  --type SecureString --overwrite --value '<key>'
 
-aws ssm put-parameter --name /pulsar/smtp --type SecureString --overwrite --value '{
+aws ssm put-parameter --region ap-southeast-3 --name /pulsar/smtp \
+  --type SecureString --overwrite --value '{
   "alert_email_addresses": "<address>",
   "from_address": "<address>",
   "host": "smtp.gmail.com:587",
@@ -54,11 +56,14 @@ aws ssm put-parameter --name /pulsar/smtp --type SecureString --overwrite --valu
 }'
 ```
 
+Without these two the chat assistant and the alert emails don't work, but everything else does.
+
 In the GitHub repository settings, under Secrets and variables, Actions, add a variable called `DEPLOY_EKS` set to `true`. Then run the Pipeline workflow, which builds the images for ARM, pushes them to ECR and commits their tags to `main`.
 
 ## 2. Start the cluster
 
 ```bash
+cd "$(git rev-parse --show-toplevel)"
 cp infrastructure/terraform/environments/eks/cluster/backend.example.hcl infrastructure/terraform/environments/eks/cluster/backend.hcl
 scripts/eks-up.sh
 ```
@@ -116,6 +121,7 @@ EKS goes up one minor version at a time. This goes from 1.36 to 1.37.
 4. Karpenter notices the new version and replaces its own nodes one at a time. The upgrade is done when every node shows it.
 
    ```bash
+   export KUBECONFIG=~/.kube/pulsar-eks
    kubectl get nodes --watch
    ```
 
@@ -123,9 +129,11 @@ For seven days, EKS can [go back to the version before](https://docs.aws.amazon.
 
 ## Delete the cluster
 
-The data in MongoDB is deleted along with the cluster. To keep it, make a backup first and [restore it](operations.md#restore-mongodb) after the next start.
+The data in MongoDB is deleted along with the cluster. To keep it, make a backup first, wait until it says `ready`, and [restore it](operations.md#restore-mongodb) after the next start.
 
 ```bash
+export KUBECONFIG=~/.kube/pulsar-eks
+
 kubectl create --filename - <<EOF
 apiVersion: psmdb.percona.com/v1
 kind: PerconaServerMongoDBBackup
