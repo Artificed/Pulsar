@@ -8,19 +8,19 @@ resources:
 images:
   - name: auth-service
     newName: ecr/pulsar/auth-service
-    newTag: set-by-pipeline
+    newTag: 9e4b731841299509f12ca9a5c2372a63a256fb30
   - name: booking-service
     newName: ecr/pulsar/booking-service
-    newTag: set-by-pipeline
+    newTag: 9e4b731841299509f12ca9a5c2372a63a256fb30
   - name: event-service
     newName: ecr/pulsar/event-service
-    newTag: set-by-pipeline
+    newTag: 9e4b731841299509f12ca9a5c2372a63a256fb30
   - name: user-service
     newName: ecr/pulsar/user-service
-    newTag: set-by-pipeline
+    newTag: 9e4b731841299509f12ca9a5c2372a63a256fb30
   - name: web
     newName: ecr/pulsar/web
-    newTag: set-by-pipeline
+    newTag: 9e4b731841299509f12ca9a5c2372a63a256fb30
 
 patches:
   - target:
