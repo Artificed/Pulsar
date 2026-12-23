@@ -307,7 +307,7 @@ data "aws_iam_policy_document" "karpenter" {
   statement {
     sid       = "AllowInstanceProfileReadActions"
     actions   = ["iam:GetInstanceProfile"]
-    resources = [aws_iam_instance_profile.node.arn]
+    resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:instance-profile/${var.project}*"]
   }
 }
 

@@ -68,11 +68,19 @@ Argo CD after a fresh start on EKS:
 
 ![Argo CD applications](docs/images/argocd.png)
 
-In both Grafana screenshots, the event service was stopped for 40 seconds, which is where the failed calls and errors come from.
+In the next two screenshots, the event service was stopped for 40 seconds, which is where the failed calls and errors come from.
 
 ![Service dependencies dashboard](docs/images/grafana-services.png)
 
 ![Application logs dashboard](docs/images/grafana-logs.png)
+
+A booking on its way through the services, traced with Tempo:
+
+![Trace of a booking](docs/images/grafana-trace.png)
+
+Traffic between the services in Kiali, where a lock means mutual TLS:
+
+![Service mesh in Kiali](docs/images/kiali.png)
 
 ## Repo layout
 
