@@ -1,5 +1,5 @@
 import http from 'k6/http';
-import { check } from 'k6';
+import { check, fail } from 'k6';
 
 const baseUrl = __ENV.BASE_URL;
 const duration = __ENV.DURATION || '1h';
@@ -35,7 +35,9 @@ export function setup() {
   const name = `load-test-${Date.now()}`;
   const user = { email: `${name}@example.com`, password: `Aa1!${crypto.randomUUID()}` };
   post('/auth/register', { username: name, ...user });
-  const { refreshToken } = post('/auth/login', user).json();
+  const login = post('/auth/login', user);
+  if (!ok(login)) fail('The test user could not log in');
+  const { refreshToken } = login.json();
 
   const events = http.get(`${baseUrl}/events`).json();
   events.sort((a, b) => b.seatsAvailable - a.seatsAvailable);
