@@ -141,7 +141,7 @@ To change the length or how many visitors look at the events, put `DURATION=10m`
 
 EKS goes up one minor version at a time. This goes from 1.36 to 1.37.
 
-1. Check that every chart supports the new version and update the ones that don't. For 1.37 that's cert-manager, which has to be on 1.22. EKS checks the running cluster too, and its list is up to date once the refresh says `COMPLETED`.
+1. Check that every chart supports the new version and update the ones that don't. EKS checks the running cluster too, and its list is up to date once the refresh says `COMPLETED`.
 
    ```bash
    scripts/render-charts.sh eks 1.37.0
