@@ -4,6 +4,10 @@ crds:
 alertmanager:
   enabled: false
 
+defaultRules:
+  disabled:
+    PrometheusNotConnectedToAlertmanagers: true
+
 kubeProxy:
   enabled: false
 

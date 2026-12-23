@@ -133,7 +133,7 @@ Start it with the address of the app:
 BASE_URL=https://app.pulsar.example.com k6 run scripts/load-test.js
 ```
 
-For an hour, five visitors a second look at the events and one a second books a seat and cancels it again. Press Ctrl+C to end it earlier. It then prints how many requests failed on each page, and the test fails when that's more than 1% of all requests.
+For an hour, five visitors a second look at the events and one a second books a seat and cancels it again. Press Ctrl+C to end it earlier. It then prints how many requests failed on each page, and the test fails when that's more than 1% of all requests. Requests that time out because of your own internet connection count as failed too.
 
 To change the length or how many visitors look at the events, put `DURATION=10m` or `RATE=20` in front of the command. The computer has to stay awake while it runs. On a Mac, `caffeinate -i` in front of `k6` takes care of that.
 
@@ -141,7 +141,7 @@ To change the length or how many visitors look at the events, put `DURATION=10m`
 
 EKS goes up one minor version at a time. This goes from 1.36 to 1.37.
 
-1. Check that every chart supports the new version and update the ones that don't. For 1.37 that's cert-manager, which has to be on 1.22. EKS checks the running cluster too, and its list is up to date once the refresh says `COMPLETED`.
+1. Check that every chart supports the new version and update the ones that don't. EKS checks the running cluster too, and its list is up to date once the refresh says `COMPLETED`.
 
    ```bash
    scripts/render-charts.sh eks 1.37.0
@@ -161,7 +161,7 @@ EKS goes up one minor version at a time. This goes from 1.36 to 1.37.
    kubectl get nodes --watch
    ```
 
-For seven days, EKS can [go back to the version before](https://docs.aws.amazon.com/eks/latest/userguide/rollback-cluster.html).
+With five nodes, going from 1.36 to 1.37 took 22 minutes. For seven days, EKS can [go back to the version before](https://docs.aws.amazon.com/eks/latest/userguide/rollback-cluster.html).
 
 ## Delete the cluster
 
