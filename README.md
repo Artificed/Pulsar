@@ -64,15 +64,17 @@ This is how the two compare:
 
 ## Dashboards
 
-Argo CD after a fresh start on EKS:
+These are from the cluster on EKS, starting with Argo CD after a fresh start:
 
 ![Argo CD applications](docs/images/argocd.png)
 
-In the next two screenshots, the event service was stopped for 40 seconds, which is where the failed calls and errors come from.
+The calls between the services while nodes were being replaced under load, without a failed request:
 
 ![Service dependencies dashboard](docs/images/grafana-services.png)
 
-![Application logs dashboard](docs/images/grafana-logs.png)
+The nodes in the same hour, starting with the upgrade from Kubernetes 1.36 to 1.37:
+
+![Node dashboard](docs/images/grafana-nodes.png)
 
 A booking on its way through the services, traced with Tempo:
 
