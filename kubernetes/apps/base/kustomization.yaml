@@ -19,6 +19,7 @@ resources:
   - database.yaml
   - egress.yaml
   - network-policies.yaml
+  - sidecar.yaml
   - telemetry.yaml
 
 patches:
