@@ -64,7 +64,11 @@ This is how the two compare:
 
 ## Dashboards
 
-In both screenshots, the event service was stopped for 40 seconds, which is where the failed calls and errors come from.
+Argo CD after a fresh start on EKS:
+
+![Argo CD applications](docs/images/argocd.png)
+
+In both Grafana screenshots, the event service was stopped for 40 seconds, which is where the failed calls and errors come from.
 
 ![Service dependencies dashboard](docs/images/grafana-services.png)
 
